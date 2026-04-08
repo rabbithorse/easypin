@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: easypin
+      POSTGRES_USER: easypin
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U easypin"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    restart: always
+    environment:
+      DATABASE_URL: postgresql+asyncpg://easypin:${DB_PASSWORD}@postgres:5432/easypin
+      SECRET_KEY: ${SECRET_KEY}
+      ALLOWED_ORIGINS: '["http://${DOMAIN}:80","http://${DOMAIN}:81"]'
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    restart: always
+    ports:
+      - "80:80"    # web-b 企业端
+      - "81:81"    # web-p 管理后台
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  uploads_data:

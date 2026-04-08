@@ -1,0 +1,100 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/index",
+      "style": { "navigationBarTitleText": "登录" }
+    },
+    {
+      "path": "pages/register/basic-info",
+      "style": { "navigationBarTitleText": "基本信息" }
+    },
+    {
+      "path": "pages/register/resume",
+      "style": { "navigationBarTitleText": "完善简历" }
+    },
+    {
+      "path": "pages/register/extra-info",
+      "style": { "navigationBarTitleText": "补充信息" }
+    },
+    {
+      "path": "pages/register/pending",
+      "style": { "navigationBarTitleText": "等待审核" }
+    },
+    {
+      "path": "pages/home/index",
+      "style": { "navigationBarTitleText": "找工作" }
+    },
+    {
+      "path": "pages/search/index",
+      "style": { "navigationBarTitleText": "搜索" }
+    },
+    {
+      "path": "pages/job-detail/index",
+      "style": { "navigationBarTitleText": "职位详情" }
+    },
+    {
+      "path": "pages/messages/index",
+      "style": { "navigationBarTitleText": "消息" }
+    },
+    {
+      "path": "pages/chat/index",
+      "style": { "navigationBarTitleText": "聊天" }
+    },
+    {
+      "path": "pages/interview/index",
+      "style": { "navigationBarTitleText": "面试通知" }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": { "navigationBarTitleText": "我的" }
+    },
+    {
+      "path": "pages/profile/resume",
+      "style": { "navigationBarTitleText": "我的简历" }
+    },
+    {
+      "path": "pages/profile/applications",
+      "style": { "navigationBarTitleText": "投递记录" }
+    },
+    {
+      "path": "pages/profile/favorites",
+      "style": { "navigationBarTitleText": "收藏职位" }
+    },
+    {
+      "path": "pages/profile/settings",
+      "style": { "navigationBarTitleText": "设置" }
+    }
+  ],
+  "tabBar": {
+    "color": "#999",
+    "selectedColor": "#4B7BEC",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "找工作",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "text": "消息",
+        "iconPath": "static/tabbar/message.png",
+        "selectedIconPath": "static/tabbar/message-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/mine.png",
+        "selectedIconPath": "static/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "EasyPin",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F6FA"
+  }
+}

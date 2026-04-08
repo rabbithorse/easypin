@@ -1,0 +1,20 @@
+{
+  "name": "EasyPin",
+  "appid": "__UNI__EASYPIN",
+  "description": "残疾人求职平台",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false
+    },
+    "usingComponents": true,
+    "permission": {
+      "scope.userLocation": {
+        "desc": "获取位置信息以便推荐附近职位"
+      }
+    }
+  }
+}

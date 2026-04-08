@@ -1,0 +1,160 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/register/basic-info",
+      "style": {
+        "navigationBarTitleText": "基本信息",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/register/resume",
+      "style": {
+        "navigationBarTitleText": "上传简历",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/register/extra-info",
+      "style": {
+        "navigationBarTitleText": "补充资料",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/register/pending",
+      "style": {
+        "navigationBarTitleText": "等待审核",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "EasyPin求职",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white",
+        "enablePullDownRefresh": true,
+        "backgroundTextStyle": "light"
+      }
+    },
+    {
+      "path": "pages/messages/index",
+      "style": {
+        "navigationBarTitleText": "消息",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/mine/index",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/job-detail/index",
+      "style": {
+        "navigationBarTitleText": "职位详情",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/chat/index",
+      "style": {
+        "navigationBarTitleText": "聊天",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/interview/index",
+      "style": {
+        "navigationBarTitleText": "面试详情",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/profile/resume",
+      "style": {
+        "navigationBarTitleText": "我的简历",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/profile/applications",
+      "style": {
+        "navigationBarTitleText": "投递记录",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/profile/favorites",
+      "style": {
+        "navigationBarTitleText": "收藏职位",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/profile/settings",
+      "style": {
+        "navigationBarTitleText": "设置",
+        "navigationBarBackgroundColor": "#1677FF",
+        "navigationBarTextStyle": "white"
+      }
+    }
+  ],
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#1677FF",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/messages/index",
+        "text": "消息",
+        "iconPath": "static/tabbar/message.png",
+        "selectedIconPath": "static/tabbar/message-active.png"
+      },
+      {
+        "pagePath": "pages/mine/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/mine.png",
+        "selectedIconPath": "static/tabbar/mine-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "EasyPin求职",
+    "navigationBarBackgroundColor": "#1677FF",
+    "backgroundColor": "#f5f5f5",
+    "backgroundTextStyle": "light"
+  },
+  "uniIdRouter": {}
+}

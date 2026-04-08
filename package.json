@@ -1,0 +1,20 @@
+{
+  "name": "easypin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "残疾人求职平台 - 后端(Python) + P端(Vue3) + C端小程序(uni-app)",
+  "workspaces": [
+    "web-p",
+    "miniprogram"
+  ],
+  "scripts": {
+    "dev:web-p": "npm --prefix web-p run dev",
+    "dev:miniprogram": "npm --prefix miniprogram run dev:mp-weixin",
+    "build:web-p": "npm --prefix web-p run build",
+    "build:miniprogram": "npm --prefix miniprogram run build:mp-weixin",
+    "install:all": "npm --prefix web-p install && npm --prefix miniprogram install"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

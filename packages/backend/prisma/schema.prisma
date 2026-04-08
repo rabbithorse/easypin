@@ -1,0 +1,365 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ================================
+// 枚举类型
+// ================================
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  BANNED
+}
+
+enum CompanyStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  BANNED
+}
+
+enum JobStatus {
+  PENDING
+  ACTIVE
+  CLOSED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  VIEWED
+  INTERVIEW
+  REJECTED
+  HIRED
+}
+
+enum InterviewType {
+  ONSITE
+  VIDEO
+  PHONE
+}
+
+enum InterviewStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum SenderType {
+  USER
+  COMPANY
+}
+
+enum MessageType {
+  TEXT
+  QUICK_REPLY
+  SYSTEM
+}
+
+enum ReceiverType {
+  USER
+  COMPANY
+  ADMIN
+}
+
+// ================================
+// C端 - 求职者
+// ================================
+
+model User {
+  id                 String      @id @default(uuid())
+  phone              String      @unique
+  passwordHash       String
+  name               String?
+  gender             String?
+  age                Int?
+  education          String?
+  school             String?
+  disabilityTypes    Json?
+  disabilityLevels   Json?
+  idCardNo           String?
+  disabilityCertUrl  String?
+  disabilityCertNo   String?
+  certAuthority      String?
+  certExpiry         DateTime?
+  avatarUrl          String?
+  status             UserStatus  @default(PENDING)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  resume         UserResume?
+  jobPreference  JobPreference?
+  applications   Application[]
+  conversations  Conversation[]
+  interviews     Interview[]
+  notifications  Notification[]  @relation("UserNotifications")
+
+  @@map("users")
+}
+
+model UserResume {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  skills          Json?
+  certificates    Json?
+  selfDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workExperiences WorkExperience[]
+
+  @@map("user_resumes")
+}
+
+model WorkExperience {
+  id          String    @id @default(uuid())
+  resumeId    String
+  companyName String
+  position    String
+  startDate   DateTime
+  endDate     DateTime?
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  resume UserResume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("work_experiences")
+}
+
+model JobPreference {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  industries           Json?
+  salaryMin            Int?
+  salaryMax            Int?
+  workType             String?
+  city                 String?
+  remoteOk             Boolean  @default(false)
+  accessibilityNeeds   Json?
+  educationRequirement String?
+  companySize          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("job_preferences")
+}
+
+// ================================
+// B端 - 企业
+// ================================
+
+model Company {
+  id                      String        @id @default(uuid())
+  name                    String
+  foundedAt               DateTime?
+  logoUrl                 String?
+  businessLicenseUrl      String?
+  creditCode              String?       @unique
+  description             String?
+  accessibilityFacilities Json?
+  status                  CompanyStatus @default(PENDING)
+  trustScore              Float         @default(0)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  companyUsers   CompanyUser[]
+  jobs           Job[]
+  conversations  Conversation[]
+  interviews     Interview[]
+  notifications  Notification[]  @relation("CompanyNotifications")
+
+  @@map("companies")
+}
+
+model CompanyUser {
+  id           String   @id @default(uuid())
+  companyId    String
+  phone        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("MEMBER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("company_users")
+}
+
+model Job {
+  id                   String    @id @default(uuid())
+  companyId            String
+  title                String
+  salaryMin            Int?
+  salaryMax            Int?
+  salaryNegotiable     Boolean   @default(false)
+  city                 String?
+  remoteOk             Boolean   @default(false)
+  description          String?
+  accessibilitySupport Json?
+  disabilityTypes      Json?
+  disabilityLevels     Json?
+  educationRequired    String?
+  experienceRequired   String?
+  skillTags            Json?
+  status               JobStatus @default(PENDING)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications Application[]
+  interviews   Interview[]
+  conversations Conversation[]
+
+  @@map("jobs")
+}
+
+// ================================
+// 投递 & 面试
+// ================================
+
+model Application {
+  id        String            @id @default(uuid())
+  userId    String
+  jobId     String
+  status    ApplicationStatus @default(APPLIED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  interview Interview?
+
+  @@unique([userId, jobId])
+  @@map("applications")
+}
+
+model Interview {
+  id                      String          @id @default(uuid())
+  applicationId           String          @unique
+  companyId               String
+  userId                  String
+  jobId                   String
+  type                    InterviewType   @default(ONSITE)
+  scheduledAt             DateTime
+  location                String?
+  videoLink               String?
+  meetingNo               String?
+  contactName             String?
+  contactPhone            String?
+  notes                   String?
+  accessibilityArrangement String?
+  status                  InterviewStatus @default(PENDING)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  company     Company     @relation(fields: [companyId], references: [id])
+  user        User        @relation(fields: [userId], references: [id])
+  job         Job         @relation(fields: [jobId], references: [id])
+
+  @@map("interviews")
+}
+
+// ================================
+// 消息会话
+// ================================
+
+model Conversation {
+  id            String   @id @default(uuid())
+  userId        String
+  companyId     String
+  jobId         String?
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  job      Job?      @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  messages Message[]
+
+  @@unique([userId, companyId, jobId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String      @id @default(uuid())
+  conversationId String
+  senderId       String
+  senderType     SenderType
+  content        String
+  type           MessageType @default(TEXT)
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+// ================================
+// P端 - 平台管理
+// ================================
+
+model AdminUser {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("ADMIN")
+  permissions  Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  auditLogs AuditLog[]
+
+  @@map("admin_users")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  detail     Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id])
+
+  @@map("audit_logs")
+}
+
+// ================================
+// 通知
+// ================================
+
+model Notification {
+  id           String       @id @default(uuid())
+  receiverId   String
+  receiverType ReceiverType
+  type         String
+  title        String
+  content      String
+  isRead       Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+
+  userReceiver    User?    @relation("UserNotifications", fields: [receiverId], references: [id], map: "notification_user_fk")
+  companyReceiver Company? @relation("CompanyNotifications", fields: [receiverId], references: [id], map: "notification_company_fk")
+
+  @@map("notifications")
+}

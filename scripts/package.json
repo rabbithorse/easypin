@@ -1,0 +1,13 @@
+{
+  "name": "easypin-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "upload": "node upload-miniprogram.js",
+    "tabbar": "node generate-tabbar.js"
+  },
+  "dependencies": {
+    "miniprogram-ci": "^1.9.8",
+    "sharp": "^0.33.0"
+  }
+}

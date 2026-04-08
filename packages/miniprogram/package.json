@@ -1,0 +1,28 @@
+{
+  "name": "easypin-miniprogram",
+  "version": "1.0.0",
+  "description": "EasyPin残疾人求职平台小程序",
+  "scripts": {
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "dev:h5": "uni",
+    "build:h5": "uni build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "^3.0.0-4030920240930001",
+    "vue": "^3.4.21",
+    "pinia": "^2.1.7",
+    "@vueuse/core": "^10.9.0"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli": "^3.0.0-4030920240930001",
+    "@dcloudio/uni-mp-weixin": "^3.0.0-4030920240930001",
+    "@dcloudio/types": "^3.4.8",
+    "@types/wechat-miniprogram": "^3.4.8",
+    "vite": "^5.2.8",
+    "typescript": "^5.4.5",
+    "vue-tsc": "^2.0.11",
+    "@vue/tsconfig": "^0.5.1",
+    "sass": "^1.75.0"
+  }
+}
