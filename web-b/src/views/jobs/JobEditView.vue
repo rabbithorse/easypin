@@ -331,7 +331,7 @@ function formatSalary(min: number, max: number) {
   return `${fmt(min)}-${fmt(max)}`
 }
 
-const eduMap: Record<string, string> = { ANY: '不限', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
+const eduMap: Record<string, string> = { ANY: '不限', JUNIOR_HIGH: '初中', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
 const expMap: Record<string, string> = { ANY: '不限', FRESH: '应届', LESS_1: '1年以下', '1_3': '1-3年', '3_5': '3-5年', '5_PLUS': '5年以上' }
 function eduLabel(v: string) { return eduMap[v] || v }
 function expLabel(v: string) { return expMap[v] || v }

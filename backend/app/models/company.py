@@ -19,7 +19,7 @@ class Company(Base):
     description: Mapped[str | None] = mapped_column(Text)
     accessibility_facilities: Mapped[dict | None] = mapped_column(JSON)
     status: Mapped[CompanyStatus] = mapped_column(default=CompanyStatus.PENDING)
-    trust_score: Mapped[float] = mapped_column(Float, default=0.0)
+    trust_score: Mapped[float] = mapped_column(Float, default=50.0)
     reject_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

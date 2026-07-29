@@ -10,10 +10,12 @@ from app.models.user import User, UserResume
 from app.models.job import Job
 from app.models.company import Company
 from app.models.application import Application, Interview
+from app.models.message import Conversation
 from app.models.enums import ApplicationStatus, JobStatus
 from app.schemas.common import success
 import uuid
 import math
+from datetime import datetime
 
 router = APIRouter(tags=["C端-求职申请"])
 
@@ -95,12 +97,49 @@ async def list_applications(
     )
     rows = result.all()
 
+    # Bulk-fetch related conversations and interviews to avoid N+1 queries.
+    job_ids = [job.id for _app, job, _company in rows]
+    app_ids = [app.id for app, _job, _company in rows]
+
+    conv_map: dict[uuid.UUID, uuid.UUID] = {}
+    if job_ids:
+        conv_result = await db.execute(
+            select(Conversation).where(
+                Conversation.user_id == current_user.id,
+                Conversation.job_id.in_(job_ids),
+            )
+        )
+        for conv in conv_result.scalars().all():
+            conv_map[conv.job_id] = conv.id
+
+    interview_map: dict[uuid.UUID, datetime] = {}
+    if app_ids:
+        iv_result = await db.execute(
+            select(Interview).where(Interview.application_id.in_(app_ids))
+        )
+        for iv in iv_result.scalars().all():
+            interview_map[iv.application_id] = iv.scheduled_at
+
     items = [
         {
             "id": str(app.id),
             "status": app.status.value,
             "created_at": app.created_at.isoformat(),
             "updated_at": app.updated_at.isoformat(),
+            # Flat fields consumed by the miniprogram applications page
+            "job_id": str(job.id),
+            "job_title": job.title,
+            "company_id": str(company.id),
+            "company_name": company.name,
+            "company_logo": company.logo_url,
+            "salary_min": job.salary_min,
+            "salary_max": job.salary_max,
+            "salary_negotiable": job.salary_negotiable,
+            "city": job.city,
+            "applied_at": app.created_at.isoformat(),
+            "conversation_id": str(conv_map[job.id]) if job.id in conv_map else None,
+            "interview_time": interview_map[app.id].isoformat() if app.id in interview_map else None,
+            # Nested shape kept for other clients
             "job": {
                 "id": str(job.id),
                 "title": job.title,

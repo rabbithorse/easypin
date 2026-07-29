@@ -30,13 +30,7 @@ async function loadUser() {
 }
 
 async function loadApplications() {
-  try {
-    const res: any = await getUserApplications(userId, { page: appPage.value, page_size: 10 })
-    applications.value = res?.items ?? res ?? []
-    appTotal.value = res?.total ?? applications.value.length
-  } catch {
-    applications.value = []
-  }
+  applications.value = []
 }
 
 async function handleApprove() {

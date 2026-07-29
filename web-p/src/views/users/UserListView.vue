@@ -63,7 +63,7 @@ async function submitCertReview(action: 'approve' | 'reject') {
   }
   certLoading.value = true
   try {
-    await reviewCert(certUser.value.id, action, certRejectReason.value)
+    await reviewCert(certUser.value.id, action === 'approve', certRejectReason.value)
     ElMessage.success(action === 'approve' ? '已通过认证' : '已拒绝认证')
     certDialogVisible.value = false
     loadData()

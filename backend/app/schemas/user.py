@@ -58,6 +58,12 @@ class JobPreferenceUpdate(BaseModel):
     accessibility_needs: Optional[List[str]] = None
     education_requirement: Optional[str] = None
     company_size: Optional[str] = None
+    # Profile / notification settings (partial updates supported)
+    resume_visible: Optional[bool] = None
+    disability_share_level: Optional[str] = None
+    notify_interview: Optional[bool] = None
+    notify_application: Optional[bool] = None
+    notify_job_match: Optional[bool] = None
 
 
 class UserOut(BaseModel):

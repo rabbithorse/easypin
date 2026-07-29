@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, update
+from sqlalchemy import select, func, and_, update, case
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
@@ -43,7 +43,7 @@ async def list_conversations(
         .join(Company, Conversation.company_id == Company.id)
         .join(Job, Conversation.job_id == Job.id)
         .where(Conversation.user_id == current_user.id)
-        .order_by(Conversation.last_message_at.desc().nullslast())
+        .order_by(case((Conversation.last_message_at.is_(None), 1), else_=0), Conversation.last_message_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -110,7 +110,7 @@ async def get_messages(
     result = await db.execute(
         select(Message)
         .where(Message.conversation_id == conv_id)
-        .order_by(Message.created_at.asc())
+        .order_by(Message.created_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -205,6 +205,42 @@ async def send_message(
         "attachments": msg.attachments,
         "created_at": msg.created_at.isoformat(),
     })
+
+
+class InitiateRequest(BaseModel):
+    job_id: uuid.UUID
+
+
+@router.post("/initiate")
+async def initiate_conversation(
+    req: InitiateRequest,
+    current_user: User = Depends(get_current_c_user),
+    db: AsyncSession = Depends(get_db),
+):
+    job_result = await db.execute(select(Job).where(Job.id == req.job_id))
+    job = job_result.scalar_one_or_none()
+    if not job:
+        raise HTTPException(status_code=404, detail="职位不存在")
+
+    existing_result = await db.execute(
+        select(Conversation).where(
+            Conversation.user_id == current_user.id,
+            Conversation.job_id == req.job_id,
+        )
+    )
+    existing = existing_result.scalar_one_or_none()
+    if existing:
+        return success({"id": str(existing.id), "already_exists": True})
+
+    conv = Conversation(
+        user_id=current_user.id,
+        company_id=job.company_id,
+        job_id=req.job_id,
+    )
+    db.add(conv)
+    await db.commit()
+    await db.refresh(conv)
+    return success({"id": str(conv.id), "already_exists": False})
 
 
 @router.get("/quick-phrases")

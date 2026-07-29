@@ -5,6 +5,7 @@ import JobCard from '../../components/JobCard.vue'
 import { jobsApi } from '../../api/jobs'
 import { profileApi } from '../../api/profile'
 import { useJobPreferenceStore } from '../../stores/jobPreference'
+import { DISABILITY_OPTIONS, EDUCATION_OPTIONS } from '../../utils/labels'
 
 const prefStore = useJobPreferenceStore()
 
@@ -26,9 +27,16 @@ const filters = reactive({
   education: '',
 })
 
-const accessibilityOptions = ['无障碍坡道', '手语支持', '屏幕阅读器', '弹性工时', '远程办公', '助听设备']
-const disabilityOptions = ['肢体', '视力', '听力', '言语', '智力', '精神']
-const educationOptions = ['不限', '初中', '高中', '大专', '本科', '研究生']
+const accessibilityOptions = [
+  { value: 'ramp', label: '无障碍坡道' },
+  { value: 'sign_language', label: '手语支持' },
+  { value: 'screen_reader_pc', label: '屏幕阅读器' },
+  { value: 'flexible_hours', label: '弹性工时' },
+  { value: 'remote_work', label: '远程办公' },
+  { value: 'hearing_device', label: '助听设备' },
+]
+const disabilityOptions = DISABILITY_OPTIONS
+const educationOptions = EDUCATION_OPTIONS
 const educationIndex = ref(0)
 
 async function loadJobs(reset = false) {
@@ -39,13 +47,17 @@ async function loadJobs(reset = false) {
     noMore.value = false
   }
   try {
+    const filterParams = buildFilterParams()
     const params: any = {
       page: page.value,
       page_size: pageSize,
       sort: activeSort.value,
-      ...buildFilterParams(),
+      ...filterParams,
     }
-    const res = await (activeSort.value === 'recommend'
+    // The recommend endpoint ignores accessibility/keyword filters, so fall
+    // back to the list endpoint whenever any filter is active.
+    const hasFilter = Object.keys(filterParams).length > 0
+    const res = await (activeSort.value === 'recommend' && !hasFilter
       ? jobsApi.recommend(params)
       : jobsApi.list(params))
     const list = Array.isArray(res) ? res : (res as any).items || []
@@ -66,9 +78,9 @@ function buildFilterParams() {
   if (filters.city) p.city = filters.city
   if (filters.salary_min) p.salary_min = Number(filters.salary_min) * 1000
   if (filters.salary_max) p.salary_max = Number(filters.salary_max) * 1000
-  if (filters.accessibility_needs.length) p.accessibility_needs = filters.accessibility_needs.join(',')
+  if (filters.accessibility_needs.length) p.accessibility_support = filters.accessibility_needs.join(',')
   if (filters.disability_types.length) p.disability_types = filters.disability_types.join(',')
-  if (filters.education && filters.education !== '不限') p.education = filters.education
+  if (filters.education) p.education = filters.education
   return p
 }
 
@@ -114,7 +126,7 @@ function goSetPreference() {
 
 function onEducationChange(e: any) {
   educationIndex.value = e.detail.value
-  filters.education = educationOptions[educationIndex.value]
+  filters.education = educationOptions[educationIndex.value].value
 }
 
 onMounted(async () => {
@@ -214,12 +226,12 @@ onReachBottom(() => {
         <view class="chip-grid">
           <view
             v-for="opt in accessibilityOptions"
-            :key="opt"
+            :key="opt.value"
             class="select-chip"
-            :class="{ selected: filters.accessibility_needs.includes(opt) }"
-            @tap="toggleFilter(filters.accessibility_needs, opt)"
+            :class="{ selected: filters.accessibility_needs.includes(opt.value) }"
+            @tap="toggleFilter(filters.accessibility_needs, opt.value)"
           >
-            {{ opt }}
+            {{ opt.label }}
           </view>
         </view>
       </view>
@@ -228,20 +240,20 @@ onReachBottom(() => {
         <view class="chip-grid">
           <view
             v-for="opt in disabilityOptions"
-            :key="opt"
+            :key="opt.value"
             class="select-chip"
-            :class="{ selected: filters.disability_types.includes(opt) }"
-            @tap="toggleFilter(filters.disability_types, opt)"
+            :class="{ selected: filters.disability_types.includes(opt.value) }"
+            @tap="toggleFilter(filters.disability_types, opt.value)"
           >
-            {{ opt }}
+            {{ opt.label }}
           </view>
         </view>
       </view>
       <view class="filter-section">
         <text class="filter-label">学历要求</text>
-        <picker mode="selector" :range="educationOptions" :value="educationIndex" @change="onEducationChange">
+        <picker mode="selector" :range="educationOptions" range-key="label" :value="educationIndex" @change="onEducationChange">
           <view class="picker-chip">
-            <text>{{ filters.education || '不限' }}</text>
+            <text>{{ educationOptions[educationIndex].label }}</text>
             <text class="chip-arrow">▼</text>
           </view>
         </picker>

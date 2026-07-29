@@ -20,7 +20,7 @@
               :http-request="uploadLogo"
               accept="image/*"
             >
-              <el-avatar :size="100" :src="form.logo_url" style="cursor:pointer; border: 2px dashed #ddd;">
+              <el-avatar :key="form.logo_url" :size="100" :src="form.logo_url" style="cursor:pointer; border: 2px dashed #ddd;">
                 <el-icon style="font-size: 32px;"><Camera /></el-icon>
               </el-avatar>
             </el-upload>
@@ -226,7 +226,7 @@ async function beforeLogoUpload(file: File) {
 async function uploadLogo({ file }: { file: File }) {
   try {
     const data: any = await companyApi.uploadLogo(file)
-    form.logo_url = data?.url || data || ''
+    form.logo_url = data?.logo_url || ''
     ElMessage.success('Logo 上传成功')
   } catch {
     // error shown by http interceptor

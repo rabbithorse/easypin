@@ -1,8 +1,8 @@
 {
-  "appid": "wxd2969575854c41ab",
+  "appid": "wx7ad39a22e30ae531",
   "compileType": "miniprogram",
   "miniprogramRoot": "dist/build/mp-weixin/",
-  "libVersion": "3.15.1",
+  "libVersion": "3.16.1",
   "packOptions": {
     "ignore": [],
     "include": []

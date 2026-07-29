@@ -1,7 +1,10 @@
 import os
 import uuid
+import logging
 from fastapi import UploadFile, HTTPException
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 ALLOWED_DOC_TYPES = {"application/pdf", "image/jpeg", "image/png"}
@@ -27,13 +30,17 @@ async def save_upload(file: UploadFile, category: str, allowed_types: set, max_s
     ext = file.filename.rsplit(".", 1)[-1].lower() if file.filename and "." in file.filename else "bin"
     filename = f"{uuid.uuid4()}.{ext}"
     dir_path = os.path.join(settings.UPLOAD_DIR, category)
-    os.makedirs(dir_path, exist_ok=True)
     file_path = os.path.join(dir_path, filename)
+
+    print(f"[upload] UPLOAD_DIR={settings.UPLOAD_DIR!r} dir={dir_path!r} path={file_path!r} size={len(contents)}", flush=True)
+
+    os.makedirs(dir_path, exist_ok=True)
 
     with open(file_path, "wb") as f:
         f.write(contents)
 
-    return f"/uploads/{category}/{filename}"
+    print(f"[upload] saved OK: {file_path!r}", flush=True)
+    return f"{settings.UPLOADS_URL_PREFIX}/{category}/{filename}"
 
 
 async def save_image(file: UploadFile, category: str) -> str:

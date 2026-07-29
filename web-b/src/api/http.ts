@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const http = axios.create({
-  baseURL: '/api/b',
+  baseURL: `${import.meta.env.BASE_URL}api/b`,
   timeout: 15000,
 })
 
@@ -28,17 +28,18 @@ http.interceptors.response.use(
     return res
   },
   (error) => {
-    if (error.response?.status === 401) {
+    const isLoginRequest = error.config?.url?.includes('/auth/login')
+    if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
       localStorage.removeItem('companyUser')
-      window.location.href = '/login'
+      window.location.href = `${import.meta.env.BASE_URL}login`
       return Promise.reject(error)
     }
     const data = error.response?.data
     const message =
       data?.message || (typeof data?.detail === 'string' ? data.detail : null) || error.message || '网络错误，请稍后重试'
     ElMessage.error(message)
-    return Promise.reject(error)
+    return Promise.reject(new Error(message))
   }
 )
 

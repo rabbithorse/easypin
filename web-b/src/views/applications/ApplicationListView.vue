@@ -109,30 +109,32 @@
             class="app-card"
             :class="{ selected: selectedIds.includes(app.id) }"
           >
-            <div class="card-select" @click="toggleSelect(app.id)">
-              <el-checkbox :model-value="selectedIds.includes(app.id)" />
-            </div>
             <div class="card-header">
-              <div class="candidate-info">
-                <div class="candidate-name">{{ maskName(app.candidate?.name) }}</div>
+              <el-checkbox
+                :model-value="selectedIds.includes(app.id)"
+                @click.stop="toggleSelect(app.id)"
+                style="margin-right: 8px; flex-shrink: 0;"
+              />
+              <div class="candidate-info" style="flex: 1; min-width: 0;">
+                <div class="candidate-name">{{ maskName(app.user?.name) }}</div>
                 <div class="candidate-meta">
-                  <span>{{ app.candidate?.gender === 'M' ? '男' : app.candidate?.gender === 'F' ? '女' : '' }}</span>
-                  <span v-if="app.candidate?.age"> · {{ app.candidate.age }}岁</span>
-                  <span v-if="app.candidate?.education"> · {{ eduLabel(app.candidate.education) }}</span>
+                  <span>{{ app.user?.gender === 'M' ? '男' : app.user?.gender === 'F' ? '女' : '' }}</span>
+                  <span v-if="app.user?.age"> · {{ app.user.age }}岁</span>
+                  <span v-if="app.user?.education"> · {{ eduLabel(app.user.education) }}</span>
                 </div>
               </div>
               <StatusBadge :status="app.status" />
             </div>
 
-            <div class="disability-tags" v-if="app.candidate?.disability_types?.length">
+            <div class="disability-tags" v-if="app.user?.disability_types?.length">
               <el-tag
-                v-for="t in app.candidate.disability_types"
+                v-for="t in app.user.disability_types"
                 :key="t"
                 size="small"
                 type="warning"
                 style="margin: 2px;"
               >
-                {{ disabilityLabel(t) }}{{ app.candidate.disability_level ? ` ${app.candidate.disability_level}级` : '' }}
+                {{ disabilityLabel(t) }}{{ app.user.disability_level ? ` ${app.user.disability_level}级` : '' }}
               </el-tag>
             </div>
 
@@ -233,7 +235,7 @@
     </div>
 
     <!-- Resume Drawer -->
-    <el-drawer v-model="resumeDrawerVisible" :title="`${maskName(currentApp?.candidate?.name)} 的简历`" size="640px" direction="rtl">
+    <el-drawer v-model="resumeDrawerVisible" :title="`${maskName(currentApp?.user?.name)} 的简历`" size="640px" direction="rtl">
       <div v-if="currentApp && resumeDetail" class="resume-content">
         <!-- Basic Info -->
         <div class="resume-section">
@@ -427,7 +429,7 @@ const statusOptions = [
 const disabilityTypes: Record<string, string> = {
   LIMB: '肢体', VISUAL: '视力', HEARING: '听力', SPEECH: '言语', INTELLECTUAL: '智力', MENTAL: '精神',
 }
-const eduMap: Record<string, string> = { ANY: '不限', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
+const eduMap: Record<string, string> = { ANY: '不限', JUNIOR_HIGH: '初中', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
 
 function disabilityLabel(t: string) { return disabilityTypes[t] || t }
 function eduLabel(v: string) { return eduMap[v] || v || '--' }
@@ -516,14 +518,29 @@ async function viewResume(app: any) {
   resumeLoading.value = true
   try {
     const data: any = await applicationsApi.get(app.id)
-    resumeDetail.value = data?.candidate || data
-    // Mark as viewed
+    // 合并 user 基本信息 + resume 简历内容
+    const user = data?.user || {}
+    const resume = data?.resume || {}
+    resumeDetail.value = {
+      ...user,
+      skills: resume.skills,
+      certificates: resume.certificates,
+      self_description: resume.self_description,
+      summary: resume.self_description,
+      resume_file_url: resume.resume_file_url,
+      work_experiences: (resume.work_experiences || []).map((we: any) => ({
+        company: we.company_name,
+        position: we.position,
+        start_date: we.start_date,
+        end_date: we.end_date,
+        description: we.description,
+      })),
+    }
     if (app.status === 'APPLIED') {
-      await applicationsApi.updateStatus(app.id, 'VIEWED')
       app.status = 'VIEWED'
     }
   } catch {
-    resumeDetail.value = app.candidate || {}
+    resumeDetail.value = app.user || {}
   } finally {
     resumeLoading.value = false
   }
@@ -646,8 +663,7 @@ onMounted(() => {
 }
 .app-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 .app-card.selected { border-color: #409eff; background: #f0f7ff; }
-.card-select { position: absolute; top: 12px; right: 12px; }
-.card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .candidate-name { font-size: 16px; font-weight: 600; color: #1a1a1a; }
 .candidate-meta { font-size: 12px; color: #888; margin-top: 2px; }
 .disability-tags { margin-bottom: 10px; }

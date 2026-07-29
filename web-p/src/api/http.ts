@@ -2,7 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
 const http = axios.create({
-  baseURL: '/api/p',
+  baseURL: `${import.meta.env.BASE_URL}api/p`,
   timeout: 15000,
 })
 
@@ -35,7 +35,7 @@ http.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('ep_admin_token')
       localStorage.removeItem('ep_admin_user')
-      window.location.href = '/login'
+      window.location.href = `${import.meta.env.BASE_URL}login`
       return Promise.reject(error)
     }
     const data = error.response?.data

@@ -50,10 +50,12 @@ async def upload_logo(
     b_user: CompanyUser = Depends(get_current_b_user),
     db: AsyncSession = Depends(get_db),
 ):
+    print(f"[upload_logo] called, filename={file.filename!r} content_type={file.content_type!r}", flush=True)
     company = await _get_company(b_user, db)
     url = await save_image(file, "logos")
     company.logo_url = url
     await db.commit()
+    print(f"[upload_logo] done, url={url!r}", flush=True)
     return success({"logo_url": url})
 
 

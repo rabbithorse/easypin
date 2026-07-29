@@ -39,7 +39,7 @@ const disabilityShareIndex = ref(0)
 async function loadSettings() {
   try {
     const pref = await profileApi.getPreference()
-    const p = pref as any
+    const p = (pref || {}) as any
     resumeVisible.value = p.resume_visible ?? true
     disabilityShareLevel.value = p.disability_share_level ?? 'HR_ONLY'
     disabilityShareIndex.value = disabilityShareOptions.findIndex(o => o.value === disabilityShareLevel.value)
@@ -157,7 +157,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :style="a11yStore.rootStyle">
     <scroll-view scroll-y class="scroll-view">
 
       <!-- Account section -->
@@ -372,7 +372,7 @@ onMounted(() => {
 .scroll-view { flex: 1; }
 
 .section-title-row {
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--font-scale));
   color: #999;
   padding: 24rpx 32rpx 12rpx;
   font-weight: 500;
@@ -406,21 +406,21 @@ onMounted(() => {
 }
 
 .menu-label {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--font-scale));
   color: #1a1a1a;
   font-weight: 500;
   display: block;
 }
 
 .menu-sub {
-  font-size: 22rpx;
+  font-size: calc(22rpx * var(--font-scale));
   color: #999;
   display: block;
   margin-top: 4rpx;
 }
 
 .menu-value {
-  font-size: 26rpx;
+  font-size: calc(26rpx * var(--font-scale));
   color: #999;
 }
 

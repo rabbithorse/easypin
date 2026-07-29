@@ -4,6 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 import os
 from app.config import settings
+from app.database import engine, Base
+import app.models  # noqa: F401 — register all models with Base.metadata
 
 # C端 routers
 from app.routers.c import auth as c_auth
@@ -37,6 +39,8 @@ from app.routers.p import tickets as p_tickets
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
     yield
 

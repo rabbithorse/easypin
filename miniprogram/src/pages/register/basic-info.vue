@@ -27,10 +27,23 @@ const genderOptions = [
   { label: '女', value: 'female' },
 ]
 
-const educationOptions = ['初中', '高中', '大专', '本科', '研究生']
+const educationOptions = [
+  { value: 'JUNIOR_HIGH', label: '初中' },
+  { value: 'HIGH_SCHOOL', label: '高中/中专' },
+  { value: 'COLLEGE', label: '大专' },
+  { value: 'BACHELOR', label: '本科' },
+  { value: 'MASTER', label: '研究生及以上' },
+]
 const educationIndex = ref(0)
 
-const disabilityTypeOptions = ['肢体', '视力', '听力', '言语', '智力', '精神', '多重']
+const disabilityTypeOptions = [
+  { value: 'LIMB', label: '肢体' },
+  { value: 'VISUAL', label: '视力' },
+  { value: 'HEARING', label: '听力' },
+  { value: 'SPEECH', label: '言语' },
+  { value: 'INTELLECTUAL', label: '智力' },
+  { value: 'MENTAL', label: '精神' },
+]
 const disabilityLevelOptions = ['1级', '2级', '3级', '4级']
 const levelIndex = ref(0)
 
@@ -78,7 +91,7 @@ function validate(): boolean {
 
 function onEducationChange(e: any) {
   educationIndex.value = e.detail.value
-  form.value.education = educationOptions[educationIndex.value]
+  form.value.education = educationOptions[educationIndex.value].value
   clearError('education')
 }
 
@@ -188,9 +201,9 @@ async function goNext() {
         <!-- Education -->
         <view class="field-group" id="field_education">
           <text class="field-label required">学历</text>
-          <picker mode="selector" :range="educationOptions" :value="educationIndex" @change="onEducationChange">
+          <picker mode="selector" :range="educationOptions" range-key="label" :value="educationIndex" @change="onEducationChange">
             <view class="picker-wrap" :class="{ error: errors.education }">
-              <text :class="form.education ? 'picker-val' : 'ph'">{{ form.education || '请选择学历' }}</text>
+              <text :class="form.education ? 'picker-val' : 'ph'">{{ form.education ? educationOptions[educationIndex].label : '请选择学历' }}</text>
               <text class="picker-arrow">›</text>
             </view>
           </picker>
@@ -212,15 +225,15 @@ async function goNext() {
           <view class="checkbox-grid" :class="{ error: errors.disability_types }">
             <view
               v-for="type in disabilityTypeOptions"
-              :key="type"
+              :key="type.value"
               class="checkbox-item"
-              :class="{ selected: form.disability_types.includes(type) }"
-              @tap="toggleDisabilityType(type)"
+              :class="{ selected: form.disability_types.includes(type.value) }"
+              @tap="toggleDisabilityType(type.value)"
             >
               <view class="checkbox-icon">
-                <text v-if="form.disability_types.includes(type)">✓</text>
+                <text v-if="form.disability_types.includes(type.value)">✓</text>
               </view>
-              <text>{{ type }}</text>
+              <text>{{ type.label }}</text>
             </view>
           </view>
           <text v-if="errors.disability_types" class="err-txt">{{ errors.disability_types }}</text>

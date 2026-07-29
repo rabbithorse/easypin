@@ -4,6 +4,11 @@ import { onLoad } from '@dcloudio/uni-app'
 import AccessibilityTag from '../../components/AccessibilityTag.vue'
 import { jobsApi } from '../../api/jobs'
 import { applicationsApi } from '../../api/applications'
+import { conversationsApi } from '../../api/conversations'
+import { useAccessibilityStore } from '../../stores/accessibility'
+import { disabilityLabel, educationLabel } from '../../utils/labels'
+
+const a11y = useAccessibilityStore()
 
 const jobId = ref('')
 const job = ref<any>(null)
@@ -73,15 +78,21 @@ function handleApply() {
   })
 }
 
-function goCompanyChat() {
-  if (job.value?.conversation_id) {
-    uni.navigateTo({ url: `/pages/chat/index?id=${job.value.conversation_id}` })
+async function goCompanyChat() {
+  if (!job.value) return
+  try {
+    uni.showLoading({ title: '连接中...' })
+    const res: any = await conversationsApi.initiate(jobId.value)
+    uni.hideLoading()
+    uni.navigateTo({ url: `/pages/chat/index?id=${res.id}` })
+  } catch (_e) {
+    uni.hideLoading()
   }
 }
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :style="a11y.rootStyle">
     <!-- Loading state -->
     <view v-if="loading" class="loading-page">
       <text>加载中...</text>
@@ -131,15 +142,15 @@ function goCompanyChat() {
         </view>
 
         <!-- Suitable disability types -->
-        <view v-if="job.suitable_disability_types?.length" class="info-card">
+        <view v-if="job.disability_types?.length" class="info-card">
           <text class="card-title">适合残障类型</text>
           <view class="disability-tags">
             <view
-              v-for="type in job.suitable_disability_types"
+              v-for="type in job.disability_types"
               :key="type"
               class="disability-tag"
             >
-              {{ type }}
+              {{ disabilityLabel(type) }}
             </view>
           </view>
         </view>
@@ -156,11 +167,11 @@ function goCompanyChat() {
           <view class="req-row">
             <view class="req-item">
               <text class="req-label">学历要求</text>
-              <text class="req-value">{{ job.education_requirement || '不限' }}</text>
+              <text class="req-value">{{ educationLabel(job.education_required) }}</text>
             </view>
             <view class="req-item">
               <text class="req-label">工作经验</text>
-              <text class="req-value">{{ job.experience_requirement || '不限' }}</text>
+              <text class="req-value">{{ job.experience_required || '不限' }}</text>
             </view>
           </view>
           <view v-if="job.skill_tags?.length" class="skill-section">
@@ -242,7 +253,7 @@ function goCompanyChat() {
   display: flex;
   align-items: center;
   justify-content: center;
-  text { font-size: 28rpx; color: #999; }
+  text { font-size: calc(28rpx * var(--font-scale)); color: #999; }
 }
 
 .scroll-content { flex: 1; }
@@ -261,7 +272,7 @@ function goCompanyChat() {
 }
 
 .job-title {
-  font-size: 40rpx;
+  font-size: calc(40rpx * var(--font-scale));
   font-weight: 700;
   color: #1a1a1a;
   flex: 1;
@@ -285,11 +296,11 @@ function goCompanyChat() {
   display: flex;
   align-items: center;
   justify-content: center;
-  text { color: #fff; font-size: 32rpx; font-weight: 700; }
+  text { color: #fff; font-size: calc(32rpx * var(--font-scale)); font-weight: 700; }
 }
 
 .job-salary {
-  font-size: 36rpx;
+  font-size: calc(36rpx * var(--font-scale));
   font-weight: 700;
   color: #FF6B6B;
   display: block;
@@ -310,11 +321,11 @@ function goCompanyChat() {
   border-radius: 8rpx;
   display: flex;
   align-items: center;
-  text { font-size: 22rpx; color: #666; }
+  text { font-size: calc(22rpx * var(--font-scale)); color: #666; }
   &.remote { background: #E0F7FA; text { color: #26C6DA; } }
 }
 
-.company-name { font-size: 26rpx; color: #666; }
+.company-name { font-size: calc(26rpx * var(--font-scale)); color: #666; }
 
 .a11y-card {
   background: #fff;
@@ -331,12 +342,12 @@ function goCompanyChat() {
   margin-bottom: 16rpx;
 }
 
-.a11y-title { font-size: 30rpx; font-weight: 700; color: #1a1a1a; }
+.a11y-title { font-size: calc(30rpx * var(--font-scale)); font-weight: 700; color: #1a1a1a; }
 
 .a11y-badge {
   background: #4B7BEC;
   color: #fff;
-  font-size: 20rpx;
+  font-size: calc(20rpx * var(--font-scale));
   padding: 4rpx 12rpx;
   border-radius: 12rpx;
 }
@@ -354,7 +365,7 @@ function goCompanyChat() {
 }
 
 .card-title {
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--font-scale));
   font-weight: 700;
   color: #1a1a1a;
   display: block;
@@ -375,12 +386,12 @@ function goCompanyChat() {
   border-radius: 8rpx;
   display: flex;
   align-items: center;
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--font-scale));
   font-weight: 500;
 }
 
 .desc-text {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--font-scale));
   color: #444;
   line-height: 1.8;
   display: block;
@@ -401,14 +412,14 @@ function goCompanyChat() {
 }
 
 .req-label {
-  font-size: 22rpx;
+  font-size: calc(22rpx * var(--font-scale));
   color: #999;
   display: block;
   margin-bottom: 6rpx;
 }
 
 .req-value {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--font-scale));
   color: #1a1a1a;
   font-weight: 500;
   display: block;
@@ -431,7 +442,7 @@ function goCompanyChat() {
   border-radius: 8rpx;
   display: flex;
   align-items: center;
-  font-size: 22rpx;
+  font-size: calc(22rpx * var(--font-scale));
 }
 
 .req-detail { margin-top: 16rpx; }
@@ -458,12 +469,12 @@ function goCompanyChat() {
   display: flex;
   align-items: center;
   justify-content: center;
-  text { color: #fff; font-size: 36rpx; font-weight: 700; }
+  text { color: #fff; font-size: calc(36rpx * var(--font-scale)); font-weight: 700; }
 }
 
 .company-detail { flex: 1; }
-.company-name-lg { font-size: 30rpx; font-weight: 600; color: #1a1a1a; display: block; margin-bottom: 8rpx; }
-.company-meta { font-size: 24rpx; color: #666; display: block; margin-bottom: 4rpx; }
+.company-name-lg { font-size: calc(30rpx * var(--font-scale)); font-weight: 600; color: #1a1a1a; display: block; margin-bottom: 8rpx; }
+.company-meta { font-size: calc(24rpx * var(--font-scale)); color: #666; display: block; margin-bottom: 4rpx; }
 
 .trust-score {
   display: flex;
@@ -472,7 +483,7 @@ function goCompanyChat() {
   margin-bottom: 16rpx;
 }
 
-.trust-label { font-size: 24rpx; color: #666; white-space: nowrap; }
+.trust-label { font-size: calc(24rpx * var(--font-scale)); color: #666; white-space: nowrap; }
 
 .score-bar {
   flex: 1;
@@ -488,8 +499,8 @@ function goCompanyChat() {
   border-radius: 5rpx;
 }
 
-.score-val { font-size: 24rpx; color: #F9A825; font-weight: 600; white-space: nowrap; }
-.company-desc { font-size: 26rpx; color: #666; line-height: 1.7; display: block; }
+.score-val { font-size: calc(24rpx * var(--font-scale)); color: #F9A825; font-weight: 600; white-space: nowrap; }
+.company-desc { font-size: calc(26rpx * var(--font-scale)); color: #666; line-height: 1.7; display: block; }
 
 .bottom-spacer { height: 160rpx; }
 
@@ -515,7 +526,7 @@ function goCompanyChat() {
 }
 
 .action-icon { font-size: 36rpx; }
-.action-icon-label { font-size: 20rpx; color: #666; }
+.action-icon-label { font-size: calc(20rpx * var(--font-scale)); color: #666; }
 
 .btn-apply {
   flex: 1;
@@ -523,7 +534,7 @@ function goCompanyChat() {
   background: #4B7BEC;
   color: #fff;
   border-radius: 16rpx;
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--font-scale));
   font-weight: 600;
   border: none;
   display: flex;

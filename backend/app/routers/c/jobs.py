@@ -10,6 +10,7 @@ from app.models.job import Job
 from app.models.company import Company
 from app.models.enums import JobStatus
 from app.schemas.common import success
+import uuid
 import math
 
 router = APIRouter(tags=["C端-职位"])
@@ -47,6 +48,7 @@ async def list_jobs(
     salary_max: Optional[int] = Query(None),
     disability_types: Optional[str] = Query(None, description="逗号分隔"),
     accessibility_support: Optional[str] = Query(None, description="逗号分隔"),
+    education: Optional[str] = Query(None),
     keyword: Optional[str] = Query(None),
     remote_ok: Optional[bool] = Query(None),
     page: int = Query(1, ge=1),
@@ -72,6 +74,19 @@ async def list_jobs(
         conditions.append(
             or_(Job.title.ilike(like_kw), Job.description.ilike(like_kw))
         )
+    if accessibility_support:
+        vals = [v for v in accessibility_support.split(',') if v]
+        if vals:
+            # jobs that offer any of the selected accessibility facilities
+            conditions.append(or_(*[Job.accessibility_support.contains([v]) for v in vals]))
+    if disability_types:
+        vals = [v for v in disability_types.split(',') if v]
+        if vals:
+            # jobs that accept any of the selected disability types
+            conditions.append(or_(*[Job.disability_types.contains([v]) for v in vals]))
+    if education:
+        # jobs requiring this education, or jobs with no education restriction
+        conditions.append(or_(Job.education_required == education, Job.education_required.is_(None)))
 
     count_result = await db.execute(
         select(func.count()).select_from(Job).where(and_(*conditions))
@@ -212,7 +227,7 @@ async def search_jobs(
 
 @router.get("/{job_id}")
 async def get_job_detail(
-    job_id: str,
+    job_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(

@@ -188,3 +188,41 @@ async def get_alerts(
             "total_pages": math.ceil(total / page_size) if total else 0,
         },
     })
+
+
+@router.get("/recent-activities")
+async def get_recent_activities(
+    limit: int = Query(10, ge=1, le=50),
+    admin: AdminUser = Depends(get_current_p_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(AuditLog, AdminUser.name.label("admin_name"))
+        .join(AdminUser, AuditLog.admin_id == AdminUser.id)
+        .order_by(AuditLog.created_at.desc())
+        .limit(limit)
+    )
+    rows = result.all()
+
+    action_map = {
+        "LOGIN": ("登录系统", "primary"),
+        "APPROVE_COMPANY": ("审核通过企业", "success"),
+        "REJECT_COMPANY": ("驳回企业审核", "danger"),
+        "APPROVE_JOB": ("审核通过岗位", "success"),
+        "REJECT_JOB": ("驳回岗位审核", "danger"),
+        "BAN_USER": ("封禁用户", "danger"),
+        "UNBAN_USER": ("解封用户", "warning"),
+        "UPDATE_TRUST_SCORE": ("调整企业信用分", "warning"),
+        "HANDLE_ALERT": ("处理预警", "warning"),
+    }
+
+    items = []
+    for log, admin_name in rows:
+        label, atype = action_map.get(log.action, (log.action, "info"))
+        items.append({
+            "time": log.created_at.strftime("%m-%d %H:%M"),
+            "content": f"{admin_name} {label}",
+            "type": atype,
+        })
+
+    return success(items)

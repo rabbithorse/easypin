@@ -11,7 +11,8 @@ from app.models.company import CompanyUser
 from app.models.user import User, UserResume, WorkExperience
 from app.models.job import Job
 from app.models.application import Application, Interview
-from app.models.enums import ApplicationStatus, InterviewType, InterviewStatus
+from app.models.message import Conversation, Message
+from app.models.enums import ApplicationStatus, InterviewType, InterviewStatus, MessageSenderType, MessageType
 from app.schemas.common import success
 import uuid
 import math
@@ -40,25 +41,47 @@ class ScheduleInterviewRequest(BaseModel):
 async def list_applications(
     job_id: Optional[uuid.UUID] = Query(None),
     status: Optional[str] = Query(None),
+    statuses: Optional[str] = Query(None),
     date_from: Optional[str] = Query(None),
     date_to: Optional[str] = Query(None),
+    start_date: Optional[str] = Query(None),
+    end_date: Optional[str] = Query(None),
+    keyword: Optional[str] = Query(None),
+    education: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     b_user: CompanyUser = Depends(get_current_b_user),
     db: AsyncSession = Depends(get_db),
 ):
+    from sqlalchemy import or_
     conditions = [Application.company_id == b_user.company_id]
     if job_id:
         conditions.append(Application.job_id == job_id)
-    if status:
-        try:
-            conditions.append(Application.status == ApplicationStatus(status))
-        except ValueError:
-            raise HTTPException(status_code=400, detail="无效的状态")
-    if date_from:
-        conditions.append(Application.created_at >= datetime.fromisoformat(date_from))
-    if date_to:
-        conditions.append(Application.created_at <= datetime.fromisoformat(date_to))
+    # 支持单个 status 或逗号分隔的 statuses
+    status_str = statuses or status
+    if status_str:
+        status_list = [s.strip() for s in status_str.split(',') if s.strip()]
+        valid = []
+        for s in status_list:
+            try:
+                valid.append(ApplicationStatus(s))
+            except ValueError:
+                pass
+        if valid:
+            conditions.append(Application.status.in_(valid))
+    # 日期筛选（兼容两种参数名）
+    df = date_from or start_date
+    dt = date_to or end_date
+    if df:
+        conditions.append(Application.created_at >= datetime.fromisoformat(df))
+    if dt:
+        conditions.append(Application.created_at <= datetime.fromisoformat(dt))
+    # 姓名关键词搜索
+    if keyword:
+        conditions.append(User.name.ilike(f'%{keyword}%'))
+    # 学历筛选
+    if education:
+        conditions.append(User.education == education)
 
     count_result = await db.execute(
         select(func.count()).select_from(Application).where(and_(*conditions))
@@ -236,6 +259,29 @@ async def update_status(
     if req.note:
         app.note = req.note
 
+    # 状态变为 HIRED 时，在会话中发系统消息通知候选人
+    if new_status == ApplicationStatus.HIRED:
+        conv_result = await db.execute(
+            select(Conversation).where(
+                Conversation.user_id == app.user_id,
+                Conversation.company_id == app.company_id,
+                Conversation.job_id == app.job_id,
+            )
+        )
+        conv = conv_result.scalar_one_or_none()
+        if conv:
+            note_text = f"（附言：{req.note}）" if req.note else ""
+            msg = Message(
+                conversation_id=conv.id,
+                sender_type=MessageSenderType.COMPANY,
+                sender_id=str(b_user.id),
+                type=MessageType.TEXT,
+                content=f"🎉 恭喜您！我们很高兴地通知您，您已通过面试，收到录用邀请。请尽快与我们确认入职意向。{note_text}",
+            )
+            db.add(msg)
+            conv.last_message_at = datetime.utcnow()
+            conv.user_unread_count = (conv.user_unread_count or 0) + 1
+
     await db.commit()
     await db.refresh(app)
     return success({"id": str(app.id), "status": app.status.value})
@@ -303,6 +349,37 @@ async def schedule_interview(
     )
     db.add(iv)
     app.status = ApplicationStatus.INTERVIEW
+
+    # 在会话中发面试通知消息
+    conv_result = await db.execute(
+        select(Conversation).where(
+            Conversation.user_id == app.user_id,
+            Conversation.company_id == app.company_id,
+            Conversation.job_id == app.job_id,
+        )
+    )
+    conv = conv_result.scalar_one_or_none()
+    if conv:
+        type_label = {"ONSITE": "现场面试", "VIDEO": "视频面试", "PHONE": "电话面试"}.get(iv_type.value, "面试")
+        time_str = req.scheduled_at.strftime("%Y年%m月%d日 %H:%M")
+        lines = [f"📅 面试邀请通知", f"面试类型：{type_label}", f"面试时间：{time_str}"]
+        if req.location:
+            lines.append(f"面试地点：{req.location}")
+        if req.meeting_link:
+            lines.append(f"会议链接：{req.meeting_link}")
+        if req.accessibility_arrangement:
+            lines.append(f"无障碍安排：{req.accessibility_arrangement}")
+        msg = Message(
+            conversation_id=conv.id,
+            sender_type=MessageSenderType.COMPANY,
+            sender_id=str(b_user.id),
+            type=MessageType.TEXT,
+            content="\n".join(lines),
+        )
+        db.add(msg)
+        conv.last_message_at = datetime.utcnow()
+        conv.user_unread_count = (conv.user_unread_count or 0) + 1
+
     await db.commit()
     await db.refresh(iv)
 
