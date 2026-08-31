@@ -8,6 +8,7 @@ import type { FormInstance } from 'element-plus'
 import dayjs from 'dayjs'
 
 import { Search } from '@element-plus/icons-vue'
+import { disabilityLabel } from '@/utils/labels'
 const router = useRouter()
 const loading = ref(false)
 const list = ref<any[]>([])
@@ -33,7 +34,7 @@ async function loadData() {
   try {
     const res: any = await getUsers(filter)
     list.value = res?.items ?? res ?? []
-    total.value = res?.total ?? list.value.length
+    total.value = res?.pagination?.total ?? res?.total ?? list.value.length
   } catch {
     list.value = []
   } finally {
@@ -136,7 +137,7 @@ onMounted(loadData)
               :key="t"
               size="small"
               style="margin-right: 4px"
-            >{{ t }}</el-tag>
+            >{{ disabilityLabel(t) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100">
@@ -177,7 +178,7 @@ onMounted(loadData)
           :total="total"
           :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next"
-          @change="loadData"
+          @change="() => loadData()"
         />
       </div>
     </el-card>
@@ -188,7 +189,7 @@ onMounted(loadData)
         <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
           <el-descriptions-item label="姓名">{{ certUser.name }}</el-descriptions-item>
           <el-descriptions-item label="手机">{{ maskPhone(certUser.phone) }}</el-descriptions-item>
-          <el-descriptions-item label="残疾类型">{{ certUser.disability_types?.join('、') }}</el-descriptions-item>
+          <el-descriptions-item label="残疾类型">{{ (certUser.disability_types ?? []).map(disabilityLabel).join('、') }}</el-descriptions-item>
           <el-descriptions-item label="残疾等级">{{ certUser.disability_level ?? '-' }}</el-descriptions-item>
         </el-descriptions>
 

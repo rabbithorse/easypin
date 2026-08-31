@@ -196,7 +196,7 @@ onMounted(() => {
           v-model:page-size="filter.page_size"
           :total="total"
           layout="total, sizes, prev, pager, next"
-          @change="loadData"
+          @change="() => loadData()"
         />
       </div>
     </el-card>

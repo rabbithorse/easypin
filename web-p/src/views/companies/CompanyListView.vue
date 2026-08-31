@@ -33,7 +33,7 @@ async function loadData() {
   try {
     const res: any = await getCompanies(filter)
     list.value = res?.items ?? res ?? []
-    total.value = res?.total ?? list.value.length
+    total.value = res?.pagination?.total ?? res?.total ?? list.value.length
   } catch {
     list.value = []
   } finally {
@@ -92,6 +92,7 @@ onMounted(loadData)
         <el-input v-model="filter.name" placeholder="企业名称" clearable style="width: 180px" />
         <el-input v-model="filter.credit_code" placeholder="统一社会信用代码" clearable style="width: 200px" />
         <el-select v-model="filter.status" placeholder="状态" clearable style="width: 120px">
+          <el-option label="全部" value="" />
           <el-option label="待审核" value="PENDING" />
           <el-option label="正常" value="ACTIVE" />
           <el-option label="已拒绝" value="REJECTED" />
@@ -164,7 +165,7 @@ onMounted(loadData)
           :total="total"
           :page-sizes="[20, 50, 100]"
           layout="total, sizes, prev, pager, next"
-          @change="loadData"
+          @change="() => loadData()"
         />
       </div>
     </el-card>

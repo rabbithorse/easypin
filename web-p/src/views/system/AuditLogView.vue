@@ -147,7 +147,7 @@ onMounted(loadAuditLogs)
               v-model:page-size="filter.page_size"
               :total="total"
               layout="total, sizes, prev, pager, next"
-              @change="loadAuditLogs"
+              @change="() => loadAuditLogs()"
             />
           </div>
         </el-card>
@@ -189,7 +189,7 @@ onMounted(loadAuditLogs)
               v-model:page-size="sensFilter.page_size"
               :total="sensTotal"
               layout="total, sizes, prev, pager, next"
-              @change="loadSensitiveLogs"
+              @change="() => loadSensitiveLogs()"
             />
           </div>
         </el-card>

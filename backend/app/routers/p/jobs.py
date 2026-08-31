@@ -73,12 +73,25 @@ async def list_jobs(
         {
             "id": str(job.id),
             "title": job.title,
+            "salary_min": job.salary_min,
+            "salary_max": job.salary_max,
+            "salary_negotiable": job.salary_negotiable,
             "city": job.city,
+            "remote_ok": job.remote_ok,
+            "description": job.description,
+            "accessibility_support": job.accessibility_support,
+            "disability_types": job.disability_types,
+            "disability_levels": job.disability_levels,
+            "education_required": job.education_required,
+            "experience_required": job.experience_required,
+            "skill_tags": job.skill_tags,
             "status": job.status.value,
             "is_suspicious": job.is_suspicious,
             "audit_note": job.audit_note,
             "created_at": job.created_at.isoformat(),
-            "company": {"id": str(company.id), "name": company.name},
+            "company_id": str(company.id),
+            "company_name": company.name,
+            "company": {"id": str(company.id), "name": company.name, "trust_score": company.trust_score},
         }
         for job, company in rows
     ]
@@ -187,16 +200,24 @@ async def audit_job(
 
 @router.get("/sensitive-words")
 async def list_sensitive_words(
+    keyword: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     admin: AdminUser = Depends(get_current_p_user),
     db: AsyncSession = Depends(get_db),
 ):
-    count_result = await db.execute(select(func.count()).select_from(SensitiveWord))
+    conditions = []
+    if keyword:
+        conditions.append(SensitiveWord.word.ilike(f"%{keyword}%"))
+
+    base_where = and_(*conditions) if conditions else True
+
+    count_result = await db.execute(select(func.count()).select_from(SensitiveWord).where(base_where))
     total = count_result.scalar()
 
     result = await db.execute(
         select(SensitiveWord)
+        .where(base_where)
         .order_by(SensitiveWord.created_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)

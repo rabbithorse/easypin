@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
+import { onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app'
 import JobCard from '../../components/JobCard.vue'
 import { jobsApi } from '../../api/jobs'
 import { profileApi } from '../../api/profile'
@@ -39,8 +39,11 @@ const disabilityOptions = DISABILITY_OPTIONS
 const educationOptions = EDUCATION_OPTIONS
 const educationIndex = ref(0)
 
-async function loadJobs(reset = false) {
-  if (loading.value || (noMore.value && !reset)) return
+async function loadJobs(reset = false, fromRefresh = false) {
+  if (loading.value || (noMore.value && !reset)) {
+    if (fromRefresh) refreshing.value = false
+    return
+  }
   loading.value = true
   if (reset) {
     page.value = 1
@@ -69,7 +72,7 @@ async function loadJobs(reset = false) {
     // error handled in http.ts
   } finally {
     loading.value = false
-    refreshing.value = false
+    if (fromRefresh) refreshing.value = false
   }
 }
 
@@ -137,9 +140,16 @@ onMounted(async () => {
   loadJobs(true)
 })
 
+function onRefresh() {
+  refreshing.value = true
+  loadJobs(true, true)
+}
+
 onPullDownRefresh(() => {
   refreshing.value = true
-  loadJobs(true)
+  loadJobs(true, true).finally(() => {
+    uni.stopPullDownRefresh()
+  })
 })
 
 onReachBottom(() => {
@@ -268,9 +278,6 @@ onReachBottom(() => {
     <scroll-view
       scroll-y
       class="job-list"
-      refresher-enabled
-      :refresher-triggered="refreshing"
-      @refresherrefresh="loadJobs(true)"
       @scrolltolower="loadJobs()"
     >
       <view class="list-padding">
@@ -307,6 +314,10 @@ onReachBottom(() => {
 .search-bar {
   background: #fff;
   padding: 16rpx 24rpx;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
 }
 
 .search-input-wrap {

@@ -170,7 +170,7 @@ onMounted(loadList)
               v-model:page-size="listFilter.page_size"
               :total="total"
               layout="total, sizes, prev, pager, next"
-              @change="loadList"
+              @change="() => loadList()"
             />
           </div>
         </el-card>
