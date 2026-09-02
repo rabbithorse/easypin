@@ -144,9 +144,9 @@ onShow(() => {
         @tap="goChat(conv)"
       >
         <view class="conv-logo">
-          <image v-if="conv.company_logo" :src="conv.company_logo" mode="aspectFit" />
+          <image v-if="conv.company?.logo_url" :src="conv.company.logo_url" mode="aspectFit" />
           <view v-else class="logo-placeholder">
-            <text>{{ (conv.company_name || '企')[0] }}</text>
+            <text>{{ (conv.company?.name || '企')[0] }}</text>
           </view>
           <view v-if="conv.unread_count > 0" class="unread-badge">
             <text>{{ conv.unread_count > 99 ? '99+' : conv.unread_count }}</text>
@@ -154,12 +154,12 @@ onShow(() => {
         </view>
         <view class="conv-body">
           <view class="conv-header">
-            <text class="conv-company">{{ conv.company_name }}</text>
-            <text class="conv-time">{{ formatTime(conv.last_message_time) }}</text>
+            <text class="conv-company">{{ conv.company?.name }}</text>
+            <text class="conv-time">{{ formatTime(conv.last_message_at) }}</text>
           </view>
-          <text class="conv-job">{{ conv.job_title }}</text>
+          <text class="conv-job">{{ conv.job?.title }}</text>
           <text class="conv-preview" :class="{ unread: conv.unread_count > 0 }">
-            {{ conv.last_message || '暂无消息' }}
+            {{ conv.last_message?.content || '暂无消息' }}
           </text>
         </view>
       </view>

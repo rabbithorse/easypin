@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import {
-  getJobs, auditJob,
+  getJobs, getJob, auditJob,
   getSensitiveWords, createSensitiveWord, deleteSensitiveWord
 } from '@/api/jobs'
 import StatusTag from '@/components/StatusTag.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
+import { facilityLabel, disabilityLabel } from '@/utils/labels'
 
 import { Search, Plus } from '@element-plus/icons-vue'
 const activeTab = ref('audit')
@@ -45,7 +46,7 @@ async function loadJobs() {
     if (params.is_suspicious === '') delete params.is_suspicious
     const res: any = await getJobs(params)
     list.value = res?.items ?? res ?? []
-    total.value = res?.total ?? list.value.length
+    total.value = res?.pagination?.total ?? res?.total ?? list.value.length
   } catch {
     list.value = []
   } finally {
@@ -53,10 +54,17 @@ async function loadJobs() {
   }
 }
 
-function openDrawer(job: any) {
+async function openDrawer(job: any) {
+  // 列表接口字段不全，先展示已有数据，再拉详情补全描述/残疾要求等字段
   currentJob.value = job
   rejectReason.value = ''
   drawerVisible.value = true
+  try {
+    const detail: any = await getJob(job.id)
+    if (detail && currentJob.value?.id === job.id) {
+      currentJob.value = { ...job, ...detail, company_name: detail.company?.name ?? job.company?.name }
+    }
+  } catch {}
 }
 
 async function handleAudit(action: 'approve' | 'reject') {
@@ -141,13 +149,13 @@ onMounted(() => {
       <el-tab-pane label="岗位审核队列" name="audit">
         <el-card shadow="never" style="margin-bottom: 16px">
           <div class="search-bar">
-            <el-select v-model="filter.status" placeholder="岗位状态" style="width: 120px" @change="loadJobs">
+            <el-select v-model="filter.status" placeholder="岗位状态" style="width: 120px" @change="() => loadJobs()">
               <el-option label="待审核" value="PENDING" />
               <el-option label="已通过" value="ACTIVE" />
               <el-option label="已拒绝" value="REJECTED" />
               <el-option label="全部" value="" />
             </el-select>
-            <el-select v-model="filter.is_suspicious" placeholder="可疑标记" clearable style="width: 120px" @change="loadJobs">
+            <el-select v-model="filter.is_suspicious" placeholder="可疑标记" clearable style="width: 120px" @change="() => loadJobs()">
               <el-option label="可疑" value="true" />
               <el-option label="正常" value="false" />
             </el-select>
@@ -164,9 +172,13 @@ onMounted(() => {
                 <el-button link type="primary" @click="openDrawer(row)">{{ row.title }}</el-button>
               </template>
             </el-table-column>
-            <el-table-column prop="company_name" label="企业" width="150" show-overflow-tooltip />
+            <el-table-column label="企业" width="150" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.company_name ?? row.company?.name ?? '-' }}</template>
+            </el-table-column>
             <el-table-column label="薪资范围" width="120">
-              <template #default="{ row }">{{ row.salary_min }}~{{ row.salary_max }}K</template>
+              <template #default="{ row }">
+                {{ row.salary_min != null && row.salary_max != null ? `${row.salary_min / 1000}~${row.salary_max / 1000}K` : (row.salary_negotiable ? '面议' : '-') }}
+              </template>
             </el-table-column>
             <el-table-column prop="city" label="城市" width="90" />
             <el-table-column label="创建时间" width="120">
@@ -203,8 +215,9 @@ onMounted(() => {
               v-model:current-page="filter.page"
               v-model:page-size="filter.page_size"
               :total="total"
+              :page-sizes="[10, 20, 50, 100]"
               layout="total, sizes, prev, pager, next"
-              @change="loadJobs"
+              @change="() => loadJobs()"
             />
           </div>
         </el-card>
@@ -257,9 +270,11 @@ onMounted(() => {
       <template v-if="currentJob">
         <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
           <el-descriptions-item label="岗位名称" :span="2">{{ currentJob.title }}</el-descriptions-item>
-          <el-descriptions-item label="企业">{{ currentJob.company_name }}</el-descriptions-item>
-          <el-descriptions-item label="城市">{{ currentJob.city }}</el-descriptions-item>
-          <el-descriptions-item label="薪资范围">{{ currentJob.salary_min }}~{{ currentJob.salary_max }}K</el-descriptions-item>
+          <el-descriptions-item label="企业">{{ currentJob.company_name ?? currentJob.company?.name ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="城市">{{ currentJob.city ?? '-' }}</el-descriptions-item>
+          <el-descriptions-item label="薪资范围">
+            {{ currentJob.salary_min != null && currentJob.salary_max != null ? `${currentJob.salary_min / 1000}~${currentJob.salary_max / 1000}K` : (currentJob.salary_negotiable ? '面议' : '-') }}
+          </el-descriptions-item>
           <el-descriptions-item label="工作类型">{{ currentJob.job_type ?? '-' }}</el-descriptions-item>
           <el-descriptions-item label="状态">
             <StatusTag :status="currentJob.status" />
@@ -279,12 +294,12 @@ onMounted(() => {
         <el-descriptions :column="1" border size="small" style="margin-bottom: 16px">
           <el-descriptions-item label="接受残疾类型">
             <el-tag
-              v-for="t in (currentJob.accepted_disability_types ?? [])"
+              v-for="t in (currentJob.disability_types ?? currentJob.accepted_disability_types ?? [])"
               :key="t"
               size="small"
               style="margin-right: 4px"
-            >{{ t }}</el-tag>
-            <span v-if="!currentJob.accepted_disability_types?.length" style="color: #aaa">不限</span>
+            >{{ disabilityLabel(t) }}</el-tag>
+            <span v-if="!(currentJob.disability_types ?? currentJob.accepted_disability_types)?.length" style="color: #aaa">不限</span>
           </el-descriptions-item>
           <el-descriptions-item label="无障碍支持">
             <el-tag
@@ -293,7 +308,7 @@ onMounted(() => {
               type="success"
               size="small"
               style="margin-right: 4px"
-            >{{ f }}</el-tag>
+            >{{ facilityLabel(f) }}</el-tag>
             <span v-if="!currentJob.accessibility_support?.length" style="color: #aaa">暂无</span>
           </el-descriptions-item>
         </el-descriptions>

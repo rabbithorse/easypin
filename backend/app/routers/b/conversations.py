@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, update
+from sqlalchemy import select, func, and_, update, case
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
@@ -11,6 +11,7 @@ from app.models.user import User
 from app.models.job import Job
 from app.models.application import Application
 from app.models.message import Conversation, Message, QuickPhrase
+from app.models.enums import ApplicationStatus
 from app.models.enums import MessageSenderType, MessageType, JobStatus
 from app.schemas.common import success
 import uuid
@@ -50,7 +51,7 @@ async def list_conversations(
         .join(User, Conversation.user_id == User.id)
         .join(Job, Conversation.job_id == Job.id)
         .where(Conversation.company_id == b_user.company_id)
-        .order_by(Conversation.last_message_at.desc().nullslast())
+        .order_by(case((Conversation.last_message_at.is_(None), 1), else_=0), Conversation.last_message_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -66,8 +67,18 @@ async def list_conversations(
         )
         last_msg = last_msg_result.scalar_one_or_none()
 
+        app_result = await db.execute(
+            select(Application).where(
+                Application.user_id == conv.user_id,
+                Application.company_id == conv.company_id,
+                Application.job_id == conv.job_id,
+            )
+        )
+        app = app_result.scalar_one_or_none()
+
         items.append({
             "id": str(conv.id),
+            "application_id": str(app.id) if app else None,
             "user": {
                 "id": str(user.id),
                 "name": user.name,

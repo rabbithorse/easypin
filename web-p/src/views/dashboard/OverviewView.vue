@@ -10,7 +10,7 @@ import {
   TitleComponent,
 } from 'echarts/components'
 import VChart from 'vue-echarts'
-import { getStats, getTrend } from '@/api/dashboard'
+import { getStats, getTrend, getRecentActivities } from '@/api/dashboard'
 import { Refresh } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
@@ -28,13 +28,7 @@ const loading = ref(false)
 const stats = ref<any>({})
 const trendData = ref<any>({})
 
-const recentActivities = [
-  { time: '10:30', content: '新用户张明完成残疾证认证', type: 'primary' },
-  { time: '09:45', content: '企业"北京科技有限公司"提交资质审核', type: 'warning' },
-  { time: '09:12', content: '岗位"前端开发工程师"被标记为可疑', type: 'danger' },
-  { time: '08:50', content: '系统推送今日面试提醒，共89人', type: 'success' },
-  { time: '08:00', content: '系统启动，数据同步完成', type: 'info' },
-]
+const recentActivities = ref<{ time: string; content: string; type: string }[]>([])
 
 const kpiCards = ref<KpiCard[]>([
   { label: '今日新增用户', value: 0, change: 0, icon: 'UserFilled', color: '#409eff', bgColor: '#ecf5ff' },
@@ -92,10 +86,12 @@ function buildLineOption(title: string, dates: string[], data: number[], color: 
 async function loadData() {
   loading.value = true
   try {
-    const [s, t] = await Promise.all([
+    const [s, t, activities] = await Promise.all([
       getStats() as Promise<any>,
       getTrend(7) as Promise<any>,
+      getRecentActivities(10) as Promise<any>,
     ])
+    recentActivities.value = activities ?? []
     stats.value = s || {}
     trendData.value = t || {}
 

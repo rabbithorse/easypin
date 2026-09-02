@@ -88,6 +88,12 @@ class JobPreference(Base):
     accessibility_needs: Mapped[list | None] = mapped_column(JSON)
     education_requirement: Mapped[str | None] = mapped_column(String(50))
     company_size: Mapped[str | None] = mapped_column(String(50))
+    # Profile / notification settings (stored alongside job preference)
+    resume_visible: Mapped[bool] = mapped_column(Boolean, default=True)
+    disability_share_level: Mapped[str] = mapped_column(String(20), default="HR_ONLY")
+    notify_interview: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_application: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_job_match: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

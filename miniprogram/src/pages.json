@@ -22,7 +22,10 @@
     },
     {
       "path": "pages/home/index",
-      "style": { "navigationBarTitleText": "找工作" }
+      "style": {
+        "navigationBarTitleText": "找工作",
+        "enablePullDownRefresh": true
+      }
     },
     {
       "path": "pages/search/index",

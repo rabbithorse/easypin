@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 
 const authStore = useAuthStore()
 
 const phone = ref('')
 const password = ref('')
+
+onMounted(() => {
+  const saved = uni.getStorageSync('last_login_phone')
+  if (saved) phone.value = saved
+})
 const showPassword = ref(false)
 const loading = ref(false)
 const errorMsg = ref('')
@@ -37,6 +42,7 @@ async function handleLogin() {
   errorMsg.value = ''
   try {
     const res = await authStore.login(phone.value, password.value)
+    uni.setStorageSync('last_login_phone', phone.value)
     const user = authStore.user
     if (user?.status === 'PENDING') {
       uni.reLaunch({ url: '/pages/register/pending' })
@@ -62,7 +68,7 @@ function goRegister() {
       <view class="logo-wrap">
         <image src="/static/logo.png" class="logo-img" mode="aspectFit" />
       </view>
-      <text class="brand-name">翼聘</text>
+      <text class="brand-name">赢迪助聘</text>
       <text class="brand-slogan">残疾人求职平台，让就业更简单</text>
     </view>
 

@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '../../stores/auth'
 import { profileApi } from '../../api/profile'
+import { disabilityLabel } from '../../utils/labels'
 
 const authStore = useAuthStore()
 const stats = ref({ applications: 0, favorites: 0, interviews: 0 })
@@ -105,7 +106,7 @@ onShow(() => {
               :key="type"
               class="disability-chip"
             >
-              <text>{{ type }}残障</text>
+              <text>{{ disabilityLabel(type) }}残障</text>
             </view>
           </view>
         </view>

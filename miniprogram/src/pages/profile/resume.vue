@@ -5,6 +5,7 @@ import { profileApi } from '../../api/profile'
 const profile = ref<any>(null)
 const loading = ref(true)
 const saving = ref(false)
+const descSaving = ref(false)
 
 // Edit states
 const editingBasic = ref(false)
@@ -48,17 +49,49 @@ const completeness = computed(() => {
   return Math.min(score, 100)
 })
 
+// Backend stores datetimes as UTC; keep only the date for picker display.
+function toDateInput(iso?: string): string {
+  return iso ? iso.slice(0, 10) : ''
+}
+function fromDateInput(s: string): string | null {
+  // Parse as UTC so a date-only pick ("2026-07-29") survives a round-trip
+  // without shifting a day in Beijing timezone.
+  return s ? new Date(s + 'T00:00:00Z').toISOString() : null
+}
+
 async function loadProfile() {
   loading.value = true
   try {
-    const res = await profileApi.get()
-    profile.value = res
+    const res: any = await profileApi.get()
+    const user = res.user || {}
+    const resume = res.resume || {}
+    const pref = res.preference || {}
+    profile.value = {
+      name: user.name || '',
+      age: user.age ?? null,
+      // city has no User column; mirror preference.city for display only
+      city: pref.city || '',
+      work_domain: '',
+      self_description: resume.self_description || '',
+      skills: resume.skills || [],
+      certificates: resume.certificates || [],
+      work_experiences: (resume.work_experiences || []).map((e: any) => ({
+        id: e.id,
+        company: e.company_name,
+        position: e.position,
+        start_date: toDateInput(e.start_date),
+        end_date: toDateInput(e.end_date),
+        is_current: e.is_current,
+        description: e.description || '',
+        domain: e.domain || '',
+      })),
+    }
     basicForm.value = {
-      name: res.name || '',
-      age: String(res.age || ''),
-      city: res.city || '',
-      work_domain: res.work_domain || '',
-      self_description: res.self_description || '',
+      name: profile.value.name,
+      age: profile.value.age ? String(profile.value.age) : '',
+      city: profile.value.city,
+      work_domain: profile.value.work_domain,
+      self_description: profile.value.self_description,
     }
   } catch (_e) { } finally {
     loading.value = false
@@ -68,12 +101,33 @@ async function loadProfile() {
 async function saveBasic() {
   saving.value = true
   try {
-    await profileApi.updateBasic(basicForm.value)
-    Object.assign(profile.value, basicForm.value)
+    // Only send fields in BasicInfoUpdateRequest; age must be int or omitted.
+    const payload: Record<string, any> = { name: basicForm.value.name }
+    if (basicForm.value.age) payload.age = Number(basicForm.value.age)
+    await profileApi.updateBasic(payload)
+    Object.assign(profile.value, {
+      name: basicForm.value.name,
+      age: basicForm.value.age ? Number(basicForm.value.age) : null,
+      // city / work_domain have no backend column; keep locally for this session
+      city: basicForm.value.city,
+      work_domain: basicForm.value.work_domain,
+    })
     editingBasic.value = false
     uni.showToast({ title: '保存成功', icon: 'success' })
   } catch (_e) { } finally {
     saving.value = false
+  }
+}
+
+// self_description belongs to the resume, not basic info.
+async function saveDescription() {
+  if (basicForm.value.self_description === profile.value?.self_description) return
+  descSaving.value = true
+  try {
+    await profileApi.updateResume({ self_description: basicForm.value.self_description })
+    profile.value.self_description = basicForm.value.self_description
+  } catch (_e) { } finally {
+    descSaving.value = false
   }
 }
 
@@ -100,32 +154,40 @@ async function saveExp() {
     uni.showToast({ title: '请填写公司和职位', icon: 'none' })
     return
   }
-  const exps = profile.value.work_experiences || []
-  if (editingExp.value.id) {
-    const idx = exps.findIndex((e: any) => e.id === editingExp.value.id)
-    if (idx !== -1) exps[idx] = { ...editingExp.value }
-  } else {
-    editingExp.value.id = Date.now()
-    exps.push({ ...editingExp.value })
+  // Map the form shape to WorkExperienceCreate (backend).
+  const payload = {
+    company_name: editingExp.value.company,
+    position: editingExp.value.position,
+    start_date: fromDateInput(editingExp.value.start_date) || new Date().toISOString(),
+    end_date: editingExp.value.is_current ? null : (fromDateInput(editingExp.value.end_date) || null),
+    is_current: editingExp.value.is_current,
+    description: editingExp.value.description || null,
+    domain: editingExp.value.domain || null,
   }
+  saving.value = true
   try {
-    await profileApi.updateResume({ work_experiences: exps })
-    profile.value.work_experiences = exps
+    if (editingExp.value.id) {
+      await profileApi.updateWorkExperience(editingExp.value.id, payload)
+    } else {
+      await profileApi.addWorkExperience(payload)
+    }
+    await loadProfile()
     showExpForm.value = false
     uni.showToast({ title: '保存成功', icon: 'success' })
-  } catch (_e) { }
+  } catch (_e) { } finally {
+    saving.value = false
+  }
 }
 
-async function deleteExp(id: number) {
+async function deleteExp(id: any) {
   uni.showModal({
     title: '确认删除',
     content: '确定要删除这段工作经历？',
     success: async (res) => {
       if (res.confirm) {
-        const exps = (profile.value.work_experiences || []).filter((e: any) => e.id !== id)
         try {
-          await profileApi.updateResume({ work_experiences: exps })
-          profile.value.work_experiences = exps
+          await profileApi.deleteWorkExperience(id)
+          await loadProfile()
         } catch (_e) { }
       }
     },
@@ -271,7 +333,7 @@ onMounted(() => loadProfile())
           placeholder-class="ph"
           maxlength="500"
           auto-height
-          @blur="saveBasic"
+          @blur="saveDescription"
         />
         <text class="char-count">{{ basicForm.self_description.length }}/500</text>
       </view>

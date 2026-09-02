@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.dependencies import get_current_c_user
-from app.models.user import User, UserResume, WorkExperience, JobPreference
+from app.models.user import User, UserResume, WorkExperience, JobPreference, JobFavorite
+from app.models.application import Application, Interview
 from app.schemas.user import (
     BasicInfoUpdateRequest,
     ResumeUpdateRequest,
@@ -70,12 +71,35 @@ async def get_profile(
             "accessibility_needs": pref.accessibility_needs,
             "education_requirement": pref.education_requirement,
             "company_size": pref.company_size,
+            "resume_visible": pref.resume_visible,
+            "disability_share_level": pref.disability_share_level,
+            "notify_interview": pref.notify_interview,
+            "notify_application": pref.notify_application,
+            "notify_job_match": pref.notify_job_match,
         }
 
     return success({
         "user": UserDetailOut.model_validate(user).model_dump(),
         "resume": resume_data,
         "preference": preference_data,
+    })
+
+
+@router.get("/stats")
+async def get_profile_stats(
+    current_user: User = Depends(get_current_c_user),
+    db: AsyncSession = Depends(get_db),
+):
+    async def count(model) -> int:
+        result = await db.execute(
+            select(func.count()).select_from(model).where(model.user_id == current_user.id)
+        )
+        return result.scalar() or 0
+
+    return success({
+        "applications": await count(Application),
+        "favorites": await count(JobFavorite),
+        "interviews": await count(Interview),
     })
 
 
@@ -143,6 +167,11 @@ async def get_preference(
         "accessibility_needs": pref.accessibility_needs,
         "education_requirement": pref.education_requirement,
         "company_size": pref.company_size,
+        "resume_visible": pref.resume_visible,
+        "disability_share_level": pref.disability_share_level,
+        "notify_interview": pref.notify_interview,
+        "notify_application": pref.notify_application,
+        "notify_job_match": pref.notify_job_match,
     })
 
 
@@ -161,7 +190,9 @@ async def update_preference(
         pref = JobPreference(user_id=current_user.id)
         db.add(pref)
 
-    for field, value in req.model_dump().items():
+    # Partial update: only set fields the client actually sent, so saving
+    # privacy/notification settings won't wipe unrelated preference fields.
+    for field, value in req.model_dump(exclude_unset=True).items():
         setattr(pref, field, value)
 
     await db.commit()
@@ -177,6 +208,11 @@ async def update_preference(
         "accessibility_needs": pref.accessibility_needs,
         "education_requirement": pref.education_requirement,
         "company_size": pref.company_size,
+        "resume_visible": pref.resume_visible,
+        "disability_share_level": pref.disability_share_level,
+        "notify_interview": pref.notify_interview,
+        "notify_application": pref.notify_application,
+        "notify_job_match": pref.notify_job_match,
     })
 
 

@@ -1,4 +1,4 @@
-const BASE_URL = 'http://10.130.42.124:8001/api/c'
+const BASE_URL = 'https://fansclub.happyelements.com/ep/api/c'
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

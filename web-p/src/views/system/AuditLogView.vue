@@ -19,6 +19,35 @@ const filter = reactive({
   page_size: 20,
 })
 
+const sensLoading = ref(false)
+const sensList = ref<any[]>([])
+const sensTotal = ref(0)
+const sensFilter = reactive({
+  date_range: [] as string[],
+  admin: '',
+  page: 1,
+  page_size: 20,
+})
+
+async function loadSensitiveLogs() {
+  sensLoading.value = true
+  try {
+    const params: any = { ...sensFilter }
+    if (sensFilter.date_range?.length === 2) {
+      params.start_date = sensFilter.date_range[0]
+      params.end_date = sensFilter.date_range[1]
+    }
+    delete params.date_range
+    const res: any = await getAuditLogs({ ...params, type: 'sensitive' })
+    sensList.value = res?.items ?? res ?? []
+    sensTotal.value = res?.total ?? sensList.value.length
+  } catch {
+    sensList.value = []
+  } finally {
+    sensLoading.value = false
+  }
+}
+
 
 async function loadAuditLogs() {
   loading.value = true
@@ -118,7 +147,7 @@ onMounted(loadAuditLogs)
               v-model:page-size="filter.page_size"
               :total="total"
               layout="total, sizes, prev, pager, next"
-              @change="loadAuditLogs"
+              @change="() => loadAuditLogs()"
             />
           </div>
         </el-card>
@@ -160,7 +189,7 @@ onMounted(loadAuditLogs)
               v-model:page-size="sensFilter.page_size"
               :total="sensTotal"
               layout="total, sizes, prev, pager, next"
-              @change="loadSensitiveLogs"
+              @change="() => loadSensitiveLogs()"
             />
           </div>
         </el-card>

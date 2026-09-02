@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { useAuthStore } from './stores/auth'
+import { useAccessibilityStore } from './stores/accessibility'
 import { onLaunch, onShow } from '@dcloudio/uni-app'
 
 const authStore = useAuthStore()
+const a11yStore = useAccessibilityStore()
 
 onLaunch(() => {
+  a11yStore.init()
   authStore.init()
 })
 
@@ -32,6 +35,7 @@ page {
   --bg-color: #F5F6FA;
   --card-bg: #FFFFFF;
   --base-font-size: 28rpx;
+  --font-scale: 1;
 
   font-size: var(--base-font-size);
   color: var(--text-primary);

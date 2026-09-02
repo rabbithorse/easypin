@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import AccessibilityTag from './AccessibilityTag.vue'
+import { useAccessibilityStore } from '../stores/accessibility'
+
+const a11y = useAccessibilityStore()
 
 interface Job {
   id: string
@@ -29,7 +32,7 @@ function formatSalary(job: Job): string {
 </script>
 
 <template>
-  <view class="job-card" @tap="emit('click', job)">
+  <view class="job-card" :style="a11y.rootStyle" @tap="emit('click', job)">
     <view class="job-header">
       <view class="job-title-wrap">
         <text class="job-title">{{ job.title }}</text>
@@ -90,7 +93,7 @@ function formatSalary(job: Job): string {
 }
 
 .job-title {
-  font-size: 32rpx;
+  font-size: calc(32rpx * var(--font-scale));
   font-weight: 600;
   color: #1a1a1a;
   display: block;
@@ -98,7 +101,7 @@ function formatSalary(job: Job): string {
 }
 
 .job-salary {
-  font-size: 30rpx;
+  font-size: calc(30rpx * var(--font-scale));
   color: #FF6B6B;
   font-weight: 500;
 }
@@ -127,7 +130,7 @@ function formatSalary(job: Job): string {
 
   text {
     color: #fff;
-    font-size: 28rpx;
+    font-size: calc(28rpx * var(--font-scale));
     font-weight: 600;
   }
 }
@@ -139,7 +142,7 @@ function formatSalary(job: Job): string {
 }
 
 .meta-text {
-  font-size: 24rpx;
+  font-size: calc(24rpx * var(--font-scale));
   color: #666;
 }
 
@@ -166,6 +169,6 @@ function formatSalary(job: Job): string {
   color: #666;
   padding: 4rpx 16rpx;
   border-radius: 8rpx;
-  font-size: 22rpx;
+  font-size: calc(22rpx * var(--font-scale));
 }
 </style>

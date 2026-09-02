@@ -8,4 +8,9 @@ export const profileApi = {
   updatePreference: (data: any) => request('/profile/preference', { method: 'PUT', data }),
   getStats: () => request('/profile/stats'),
   submitRegistration: (data: any) => request('/profile/submit', { method: 'POST', data }),
+  addWorkExperience: (data: any) => request('/profile/work-experiences', { method: 'POST', data }),
+  updateWorkExperience: (id: string, data: any) =>
+    request(`/profile/work-experiences/${id}`, { method: 'PUT', data }),
+  deleteWorkExperience: (id: string) =>
+    request(`/profile/work-experiences/${id}`, { method: 'DELETE' }),
 }

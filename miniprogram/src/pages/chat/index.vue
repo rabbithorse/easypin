@@ -3,8 +3,10 @@ import { ref, nextTick } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { conversationsApi } from '../../api/conversations'
 import { useAuthStore } from '../../stores/auth'
+import { useAccessibilityStore } from '../../stores/accessibility'
 
 const authStore = useAuthStore()
+const a11y = useAccessibilityStore()
 
 const conversationId = ref('')
 const pageTitle = ref('聊天')
@@ -71,7 +73,7 @@ async function loadNewMessages() {
   try {
     const res = await conversationsApi.messages(conversationId.value, {
       page: 1,
-      page_size: 5,
+      page_size: 50,
     })
     const list: any[] = Array.isArray(res) ? res : (res as any).items || []
     const reversed = list.reverse()
@@ -110,7 +112,7 @@ async function sendMessage() {
     id: 'temp_' + Date.now(),
     content: text,
     type: 'TEXT',
-    sender_type: 'SEEKER',
+    sender_type: 'USER',
     created_at: new Date().toISOString(),
     is_temp: true,
   }
@@ -138,7 +140,7 @@ function scrollToBottom() {
 }
 
 function isMyMessage(msg: any): boolean {
-  return msg.sender_type === 'SEEKER'
+  return msg.sender_type === 'USER'
 }
 
 function isSystemMessage(msg: any): boolean {
@@ -166,7 +168,7 @@ function shouldShowTime(idx: number): boolean {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :style="a11y.rootStyle">
     <scroll-view
       scroll-y
       class="messages-scroll"
@@ -243,17 +245,17 @@ function shouldShowTime(idx: number): boolean {
 .loading-older, .no-more-msg {
   text-align: center;
   padding: 20rpx;
-  text { font-size: 22rpx; color: #ccc; }
+  text { font-size: calc(22rpx * var(--font-scale)); color: #ccc; }
 }
 .time-separator {
   text-align: center;
   padding: 16rpx 0;
-  text { font-size: 20rpx; color: #bbb; background: rgba(0,0,0,0.05); padding: 4rpx 16rpx; border-radius: 20rpx; }
+  text { font-size: calc(20rpx * var(--font-scale)); color: #bbb; background: rgba(0,0,0,0.05); padding: 4rpx 16rpx; border-radius: 20rpx; }
 }
 .system-msg {
   text-align: center;
   padding: 8rpx 24rpx;
-  text { font-size: 22rpx; color: #999; background: rgba(0,0,0,0.05); padding: 8rpx 20rpx; border-radius: 16rpx; }
+  text { font-size: calc(22rpx * var(--font-scale)); color: #999; background: rgba(0,0,0,0.05); padding: 8rpx 20rpx; border-radius: 16rpx; }
 }
 .msg-row {
   display: flex;
@@ -273,7 +275,7 @@ function shouldShowTime(idx: number): boolean {
   flex-shrink: 0;
   &.my-avatar { background: #4B7BEC; .avatar-text { color: #fff; } }
 }
-.avatar-text { font-size: 20rpx; color: #666; font-weight: 600; }
+.avatar-text { font-size: calc(20rpx * var(--font-scale)); color: #666; font-weight: 600; }
 .msg-bubble {
   max-width: 64%;
   padding: 20rpx 24rpx;
@@ -283,7 +285,7 @@ function shouldShowTime(idx: number): boolean {
   &.bubble-theirs { background: #fff; border-bottom-left-radius: 4rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.06); }
 }
 .bubble-text {
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--font-scale));
   line-height: 1.6;
   color: #fff;
   .bubble-theirs & { color: #1a1a1a; }
@@ -298,7 +300,7 @@ function shouldShowTime(idx: number): boolean {
   gap: 12rpx;
 }
 .input-wrap { flex: 1; background: #F5F6FA; border-radius: 36rpx; overflow: hidden; }
-.msg-input { height: 72rpx; padding: 0 24rpx; font-size: 28rpx; color: #1a1a1a; width: 100%; }
+.msg-input { height: 72rpx; padding: 0 24rpx; font-size: calc(28rpx * var(--font-scale)); color: #1a1a1a; width: 100%; }
 .ph { color: #bbb; }
 .send-btn {
   height: 72rpx;
@@ -306,7 +308,7 @@ function shouldShowTime(idx: number): boolean {
   background: #4B7BEC;
   color: #fff;
   border-radius: 36rpx;
-  font-size: 28rpx;
+  font-size: calc(28rpx * var(--font-scale));
   font-weight: 500;
   border: none;
   flex-shrink: 0;

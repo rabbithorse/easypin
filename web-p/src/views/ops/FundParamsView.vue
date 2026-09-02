@@ -75,7 +75,6 @@ async function openHistory(row: any) {
   historyVisible.value = true
   try {
     ElMessage.warning("功能暂不支持"); historyLoading.value = false; return
-    historyList.value = res?.items ?? res ?? []
   } finally {
     historyLoading.value = false
   }
@@ -148,7 +147,7 @@ onMounted(loadData)
           v-model:page-size="filter.page_size"
           :total="total"
           layout="total, sizes, prev, pager, next"
-          @change="loadData"
+          @change="() => loadData()"
         />
       </div>
     </el-card>

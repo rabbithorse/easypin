@@ -6,7 +6,7 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  base: process.env.NODE_ENV === 'production' ? '/admin/' : '/',
+  base: process.env.NODE_ENV === 'production' ? '/ep/admin/' : '/',
   plugins: [
     vue(),
     AutoImport({

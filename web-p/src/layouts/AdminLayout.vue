@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+const baseUrl = import.meta.env.BASE_URL
 import { useAuthStore } from '@/stores/auth'
 import { ElMessageBox } from 'element-plus'
 import { SwitchButton, Expand, Fold, ArrowDown } from '@element-plus/icons-vue'
@@ -90,7 +91,7 @@ async function handleLogout() {
     <!-- Sidebar -->
     <el-aside :width="isCollapsed ? '64px' : '240px'" class="admin-aside">
       <div class="logo-area" :class="{ collapsed: isCollapsed }">
-        <img src="/icon.png" class="logo-icon" alt="EasyPin" />
+        <img :src="`${baseUrl}icon.png`" class="logo-icon" alt="EasyPin" />
         <span v-if="!isCollapsed" class="logo-text">EasyPin 管理后台</span>
       </div>
 

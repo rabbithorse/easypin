@@ -34,7 +34,7 @@
               <span class="conv-job">{{ conv.job_title || conv.job?.title }}</span>
             </div>
             <div class="conv-last">
-              {{ conv.last_message || conv.last_message?.content || '暂无消息' }}
+              {{ conv.last_message?.content || '暂无消息' }}
             </div>
           </div>
           <el-badge v-if="conv.unread_count > 0" :value="conv.unread_count" :max="99" class="unread-badge" />
@@ -267,7 +267,7 @@ const interviewForm = reactive({
 })
 
 const disabilityTypes: Record<string, string> = { LIMB: '肢体', VISUAL: '视力', HEARING: '听力', SPEECH: '言语', INTELLECTUAL: '智力', MENTAL: '精神' }
-const eduMap: Record<string, string> = { ANY: '不限', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
+const eduMap: Record<string, string> = { ANY: '不限', JUNIOR_HIGH: '初中', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
 function disabilityLabel(t: string) { return disabilityTypes[t] || t }
 function eduLabel(v: string) { return eduMap[v] || v || '--' }
 function maskName(name: string) {

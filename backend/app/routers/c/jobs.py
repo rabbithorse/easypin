@@ -1,18 +1,26 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, and_, or_
+from sqlalchemy import select, func, and_, or_, cast, String
 from sqlalchemy.orm import selectinload
 from typing import Optional, List
 from app.database import get_db
-from app.dependencies import get_current_c_user
-from app.models.user import User, JobPreference
+from app.dependencies import get_current_c_user, get_current_c_user_optional
+from app.models.user import User, JobPreference, JobFavorite
 from app.models.job import Job
 from app.models.company import Company
 from app.models.enums import JobStatus
 from app.schemas.common import success
+import uuid
 import math
 
 router = APIRouter(tags=["C端-职位"])
+
+
+def _json_array_contains(column, value: str):
+    # SQLite-compatible "JSON array contains value" check. SQLite doesn't support
+    # the JSON `@>`/`.contains()` operator, so match the quote-bounded enum value
+    # as a substring of the stored JSON text. Safe for these short enum values.
+    return cast(column, String).like(f'%"{value}"%')
 
 
 def _job_to_dict(job: Job, company: Company = None) -> dict:
@@ -47,8 +55,10 @@ async def list_jobs(
     salary_max: Optional[int] = Query(None),
     disability_types: Optional[str] = Query(None, description="逗号分隔"),
     accessibility_support: Optional[str] = Query(None, description="逗号分隔"),
+    education: Optional[str] = Query(None),
     keyword: Optional[str] = Query(None),
     remote_ok: Optional[bool] = Query(None),
+    sort: Optional[str] = Query(None, description="latest | salary"),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -72,6 +82,19 @@ async def list_jobs(
         conditions.append(
             or_(Job.title.ilike(like_kw), Job.description.ilike(like_kw))
         )
+    if accessibility_support:
+        vals = [v for v in accessibility_support.split(',') if v]
+        if vals:
+            # jobs that offer any of the selected accessibility facilities
+            conditions.append(or_(*[_json_array_contains(Job.accessibility_support, v) for v in vals]))
+    if disability_types:
+        vals = [v for v in disability_types.split(',') if v]
+        if vals:
+            # jobs that accept any of the selected disability types
+            conditions.append(or_(*[_json_array_contains(Job.disability_types, v) for v in vals]))
+    if education:
+        # jobs requiring this education, or jobs with no education restriction
+        conditions.append(or_(Job.education_required == education, Job.education_required.is_(None)))
 
     count_result = await db.execute(
         select(func.count()).select_from(Job).where(and_(*conditions))
@@ -82,7 +105,11 @@ async def list_jobs(
         select(Job, Company)
         .join(Company, Job.company_id == Company.id)
         .where(and_(*conditions))
-        .order_by(Job.created_at.desc())
+        .order_by(
+            func.coalesce(Job.salary_max, Job.salary_min).desc()
+            if sort == "salary"
+            else Job.created_at.desc()
+        )
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -135,7 +162,7 @@ async def recommend_jobs(
             or_(
                 Job.disability_types == None,
                 *[
-                    Job.disability_types.contains([dt])
+                    _json_array_contains(Job.disability_types, dt)
                     for dt in current_user.disability_types
                 ],
             )
@@ -146,11 +173,33 @@ async def recommend_jobs(
     )
     total = count_result.scalar()
 
+    # 推荐排序：优先匹配用户期望行业/职位方向（industries），
+    # 其次按企业信任分和创建时间，让推荐结果与"最新"列表区分开
+    industries = [i for i in (pref.industries or []) if i] if pref else []
+    if industries:
+        industry_match = or_(
+            *[
+                or_(
+                    Job.title.ilike(f"%{ind}%"),
+                    Job.description.ilike(f"%{ind}%"),
+                    cast(Job.skill_tags, String).ilike(f'%"{ind}"%'),
+                )
+                for ind in industries
+            ]
+        )
+        order_clause = [
+            industry_match.desc(),          # 匹配期望行业的排前面
+            Company.trust_score.desc(),
+            Job.created_at.desc(),
+        ]
+    else:
+        order_clause = [Company.trust_score.desc(), Job.created_at.desc()]
+
     result = await db.execute(
         select(Job, Company)
         .join(Company, Job.company_id == Company.id)
         .where(and_(*conditions))
-        .order_by(Company.trust_score.desc(), Job.created_at.desc())
+        .order_by(*order_clause)
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -171,15 +220,25 @@ async def recommend_jobs(
 
 @router.get("/search")
 async def search_jobs(
-    q: str = Query(..., min_length=1),
+    q: Optional[str] = Query(None, min_length=1),
+    keyword: Optional[str] = Query(None, min_length=1),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    like_kw = f"%{q}%"
+    # Accept both `q` and `keyword` — the miniprogram client sends `keyword`.
+    term = (q or keyword or "").strip()
+    if not term:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=422, detail="缺少搜索关键词")
+    like_kw = f"%{term}%"
     conditions = [
         Job.status == JobStatus.ACTIVE,
-        or_(Job.title.ilike(like_kw), Job.description.ilike(like_kw)),
+        or_(
+            Job.title.ilike(like_kw),
+            Job.description.ilike(like_kw),
+            Company.name.ilike(like_kw),  # 同时搜索公司名称
+        ),
     ]
 
     count_result = await db.execute(
@@ -212,8 +271,9 @@ async def search_jobs(
 
 @router.get("/{job_id}")
 async def get_job_detail(
-    job_id: str,
+    job_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_current_c_user_optional),
 ):
     result = await db.execute(
         select(Job, Company)
@@ -226,8 +286,19 @@ async def get_job_detail(
         raise HTTPException(status_code=404, detail="职位不存在")
 
     job, company = row
+    is_favorited = False
+    if current_user:
+        fav = await db.execute(
+            select(JobFavorite).where(
+                JobFavorite.user_id == current_user.id,
+                JobFavorite.job_id == job_id,
+            )
+        )
+        is_favorited = fav.scalar_one_or_none() is not None
+
     data = _job_to_dict(job, company)
     data["company_description"] = company.description
     data["company_accessibility_facilities"] = company.accessibility_facilities
     data["company_trust_score"] = company.trust_score
+    data["is_favorited"] = is_favorited
     return success(data)

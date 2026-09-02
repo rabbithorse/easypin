@@ -46,8 +46,8 @@
             </el-form-item>
 
             <div style="display:flex; gap:16px;">
-              <el-form-item label="工作城市" prop="city" style="flex:1;">
-                <el-input v-model="form.city" placeholder="如：北京市" :disabled="form.remote_ok && !form.city" />
+              <el-form-item label="工作城市" prop="city" style="flex:1;" :required="!form.remote_ok">
+                <el-input v-model="form.city" :placeholder="form.remote_ok ? '如：北京市（远程可填居家）' : '如：北京市'" />
               </el-form-item>
               <el-form-item label="支持远程" style="width: 120px;">
                 <el-switch v-model="form.remote_ok" />
@@ -285,6 +285,19 @@ const form = reactive({
 
 const rules = {
   title: [{ required: true, message: '请输入职位名称', trigger: 'blur' }],
+  city: [
+    {
+      validator: (rule: any, value: string, callback: any) => {
+        // 非远程职位必须填城市；远程职位可填"居家"或具体城市
+        if (!form.remote_ok && (!value || !value.trim())) {
+          callback(new Error('请输入工作城市'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
   description: [
     { required: true, message: '请输入职位描述', trigger: 'blur' },
     { min: 50, message: '描述至少50个字', trigger: 'blur' },
@@ -331,7 +344,7 @@ function formatSalary(min: number, max: number) {
   return `${fmt(min)}-${fmt(max)}`
 }
 
-const eduMap: Record<string, string> = { ANY: '不限', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
+const eduMap: Record<string, string> = { ANY: '不限', JUNIOR_HIGH: '初中', HIGH_SCHOOL: '高中', COLLEGE: '大专', BACHELOR: '本科', MASTER: '研究生' }
 const expMap: Record<string, string> = { ANY: '不限', FRESH: '应届', LESS_1: '1年以下', '1_3': '1-3年', '3_5': '3-5年', '5_PLUS': '5年以上' }
 function eduLabel(v: string) { return eduMap[v] || v }
 function expLabel(v: string) { return expMap[v] || v }

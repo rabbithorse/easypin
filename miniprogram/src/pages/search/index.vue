@@ -212,6 +212,10 @@ onLoad(() => {
   background: #fff;
   padding: 16rpx 24rpx;
   gap: 16rpx;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
 }
 
 .input-wrap {
